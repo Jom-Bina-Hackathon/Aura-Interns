@@ -82,6 +82,9 @@ npm run dev            # http://localhost:5173 (the /api functions run inside Vi
    SQL editor.
 2. **Vercel** (Hobby): import this repo (framework: Vite) and set
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `ILMU_API_KEY`.
+   Or **Netlify** (free): import the repo (build settings come from
+   `netlify.toml`) and set the same three variables. `netlify/functions/api.mts`
+   runs the same `/api` handlers.
 3. Optional TURN server for strict mobile networks: `VITE_TURN_URL`,
    `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL`.
 
