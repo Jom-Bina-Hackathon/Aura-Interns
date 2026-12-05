@@ -164,49 +164,59 @@ const SPEECH_LEVEL = 0.012;
  * (so we only pay for speech), and sends the rest to ILMU speech to text.
  */
 export function listenTo(stream: MediaStream, who: 'elder' | 'caller', opts: ListenerOptions) {
-  const audioOnly = new MediaStream(stream.getAudioTracks());
-  if (!audioOnly.getAudioTracks().length) return () => {};
-  const meter = levelMeter(audioOnly);
   let stopped = false;
   let rec: MediaRecorder | null = null;
+  let meter: ReturnType<typeof levelMeter> | null = null;
+  let tick = 0;
+  let wait = 0;
   let voiced = 0;
-  let lastVoiceAt = Date.now();
   const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
 
-  const tick = window.setInterval(() => {
-    if (meter.level() > SPEECH_LEVEL) {
-      voiced++;
-      lastVoiceAt = Date.now();
-    }
-  }, 100);
-
-  const cycle = () => {
+  const begin = () => {
+    // The remote stream gets its tracks a moment after the call connects.
     if (stopped) return;
-    const chunks: Blob[] = [];
-    voiced = 0;
-    try {
-      rec = new MediaRecorder(audioOnly, mime ? { mimeType: mime } : undefined);
-    } catch {
+    if (!stream.getAudioTracks().length) {
+      wait = window.setTimeout(begin, 500);
       return;
     }
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    rec.onstop = async () => {
-      const hadSpeech = voiced >= 4; // at least ~0.4 s of voice in the chunk
-      if (!stopped) cycle();
-      if (!hadSpeech || !chunks.length) return;
-      const text = await transcribe(new Blob(chunks, { type: chunks[0].type || 'audio/webm' }), opts.language, opts.hintWords);
-      if (text && text.length > 1) opts.onLine({ who, text, at: Date.now() });
+    const audioOnly = new MediaStream(stream.getAudioTracks());
+    meter = levelMeter(audioOnly);
+    tick = window.setInterval(() => {
+      if (meter && meter.level() > SPEECH_LEVEL) voiced++;
+    }, 100);
+
+    const cycle = () => {
+      if (stopped) return;
+      const chunks: Blob[] = [];
+      voiced = 0;
+      try {
+        rec = new MediaRecorder(audioOnly, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 24000 });
+        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        rec.onstop = async () => {
+          const hadSpeech = voiced >= 4; // at least ~0.4 s of voice in the chunk
+          if (!stopped) cycle();
+          if (!hadSpeech || !chunks.length) return;
+          const text = await transcribe(new Blob(chunks, { type: chunks[0].type || 'audio/webm' }), opts.language, opts.hintWords);
+          if (text && text.length > 1 && !stopped) opts.onLine({ who, text, at: Date.now() });
+        };
+        rec.start();
+      } catch {
+        // Track not ready yet: try again shortly.
+        wait = window.setTimeout(cycle, 1000);
+        return;
+      }
+      setTimeout(() => rec?.state === 'recording' && rec.stop(), CHUNK_MS);
     };
-    rec.start();
-    setTimeout(() => rec?.state === 'recording' && rec.stop(), CHUNK_MS);
+    cycle();
   };
-  cycle();
+  begin();
 
   return () => {
     stopped = true;
+    clearTimeout(wait);
     clearInterval(tick);
     if (rec?.state === 'recording') rec.stop();
-    meter.close();
+    meter?.close();
   };
 }
 
