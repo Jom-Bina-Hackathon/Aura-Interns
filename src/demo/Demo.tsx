@@ -98,6 +98,7 @@ function DemoCall({
   miraRef.current = mira;
 
   useEffect(() => {
+    cancelled.current = false;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       clearInterval(id);
@@ -119,7 +120,7 @@ function DemoCall({
       await miraSay(intro, h.settings.language);
       const mem = rememberLine(mine);
       if (off || !mem) return;
-      mira.setBubble(mem);
+      mira.setBubble(`${intro} ${mem}`);
       await miraSay(mem, h.settings.language);
     })();
     return () => {
@@ -304,7 +305,7 @@ function DemoCall({
           <Face person={person} />
           <div>
             <b>{person.name}</b>
-            <span>{person.relation}</span>
+            <span className="nb-rel">{person.relation}</span>
           </div>
         </div>
       </div>

@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Face } from '../components/Face';
 import { MiraFace, MiraSays } from '../components/Mira';
 import { RemoteAudio, Video } from '../components/Video';
-import { openBus } from '../lib/bus';
-import { CallEngine, type CallState } from '../lib/call';
+import { type CallEngine, type CallState } from '../lib/call';
+import { useCallEngine } from '../lib/useCallEngine';
 import { clock, duration, greeting, longDate } from '../lib/format';
 import { introLine, miraSay, rememberLine, stopSpeaking } from '../lib/mira';
 import { startRingtone } from '../lib/sound';
@@ -16,14 +16,7 @@ import type { CallRecord, Household, Memory, Person } from '../types';
 /** The elder's phone: home with big photo tiles, and the call screens. */
 export function ElderApp({ householdId, onReset }: { householdId: string; onReset?: () => void }) {
   const data = useHousehold(householdId);
-  const engine = useMemo(() => new CallEngine(openBus(householdId, 'elder'), 'elder'), [householdId]);
-  const [call, setCall] = useState<CallState>(engine.state);
-  const [online, setOnline] = useState<Set<string>>(new Set());
-  useEffect(() => engine.subscribe(setCall), [engine]);
-  useEffect(() => () => engine.destroy(), [engine]);
-  useEffect(() => {
-    return engine.bus.onPresence(setOnline);
-  }, [engine]);
+  const { engine, call, online } = useCallEngine(householdId, 'elder');
 
   if (data.loading) return <div className="center-card"><p>Loading…</p></div>;
   if (!data.household)
@@ -36,12 +29,12 @@ export function ElderApp({ householdId, onReset }: { householdId: string; onRese
     );
 
   const peer = data.people.find((p) => p.id === call.peer);
-  if (call.phase !== 'idle' && call.phase !== 'ended' && peer)
+  if (engine && call.phase !== 'idle' && call.phase !== 'ended' && peer)
     return <CallView engine={engine} call={call} person={peer} household={data.household} memories={data.memories} />;
-  if (call.phase === 'ended' && peer)
+  if (engine && call.phase === 'ended' && peer)
     return <Ended engine={engine} call={call} person={peer} household={data.household} memories={data.memories} />;
 
-  return <Home household={data.household} people={data.people} online={online} onCall={(p, kind) => engine.call(p.id, kind)} />;
+  return <Home household={data.household} people={data.people} online={online} onCall={(p, kind) => engine?.call(p.id, kind)} />;
 }
 
 /* ---------------------------------------------------------------- home */
@@ -178,6 +171,7 @@ function CallView({
       if (cancelled) return;
       if (memory) {
         mira.setBubble(`${line} ${memory}`);
+        await miraSay(memory, household.settings.language);
       }
     })();
     return () => {
@@ -264,7 +258,7 @@ function CallView({
             <Face person={person} />
             <div>
               <b>{person.name}</b>
-              <span>{person.relation}</span>
+              <span className="nb-rel">{person.relation}</span>
             </div>
           </div>
         </div>

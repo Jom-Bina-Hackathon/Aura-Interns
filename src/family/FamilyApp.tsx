@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { Face } from '../components/Face';
 import { MiraSays } from '../components/Mira';
 import { Switch } from '../components/Switch';
 import { RemoteAudio, Video } from '../components/Video';
-import { openBus } from '../lib/bus';
-import { CallEngine, type CallState } from '../lib/call';
+import { type CallEngine, type CallState } from '../lib/call';
+import { useCallEngine } from '../lib/useCallEngine';
 import { ago, duration } from '../lib/format';
 import { introLine, rememberLine } from '../lib/mira';
 import { startRingtone } from '../lib/sound';
@@ -29,12 +29,7 @@ export function FamilyApp({
   base?: string;
 }) {
   const data = useHousehold(householdId);
-  const engine = useMemo(() => new CallEngine(openBus(householdId, personId), personId), [householdId, personId]);
-  const [call, setCall] = useState<CallState>(engine.state);
-  const [online, setOnline] = useState<Set<string>>(new Set());
-  useEffect(() => engine.subscribe(setCall), [engine]);
-  useEffect(() => engine.bus.onPresence(setOnline), [engine]);
-  useEffect(() => () => engine.destroy(), [engine]);
+  const { engine, call, online } = useCallEngine(householdId, personId);
 
   const me = data.people.find((p) => p.id === personId);
   const h = data.household;
@@ -49,7 +44,7 @@ export function FamilyApp({
       </div>
     );
 
-  if (call.phase !== 'idle') return <FamilyCall engine={engine} call={call} household={h} me={me} />;
+  if (engine && call.phase !== 'idle') return <FamilyCall engine={engine} call={call} household={h} me={me} />;
 
   const elderOnline = online.has('elder');
   return (
@@ -82,10 +77,10 @@ export function FamilyApp({
             <span className="status-line" style={{ alignSelf: 'center', fontSize: 15 }}>
               {h.elderName}'s phone is {elderOnline ? <b style={{ color: '#2e8b57' }}>online</b> : 'offline'}
             </span>
-            <button className="btn btn-primary" disabled={!elderOnline || !me} onClick={() => engine.call('elder', 'video')}>
+            <button className="btn btn-primary" disabled={!elderOnline || !me} onClick={() => engine?.call('elder', 'video')}>
               Video call {h.elderName}
             </button>
-            <button className="btn btn-soft" disabled={!elderOnline || !me} onClick={() => engine.call('elder', 'voice')}>
+            <button className="btn btn-soft" disabled={!elderOnline || !me} onClick={() => engine?.call('elder', 'voice')}>
               Voice call
             </button>
           </div>

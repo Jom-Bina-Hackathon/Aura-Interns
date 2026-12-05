@@ -45,6 +45,7 @@ export interface HintContext {
 
 /** A short whisper for the elder when they are stuck. */
 export async function askHint(ctx: HintContext): Promise<string | null> {
+  if (!(await aiHealth()).ilmu) return null;
   const r = await post<{ text: string }>('/api/mira', { task: 'hint', ...ctx }, 9000);
   return r?.text?.trim() || null;
 }
@@ -57,6 +58,7 @@ export interface CallSummary {
 
 /** After the call: what happened, one thing to remember, and ideas for next time. */
 export async function summariseCall(ctx: Omit<HintContext, 'reason'>): Promise<CallSummary | null> {
+  if (!(await aiHealth()).ilmu) return null;
   return post<CallSummary>('/api/mira', { task: 'summary', ...ctx }, 20000);
 }
 

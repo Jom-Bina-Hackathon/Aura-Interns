@@ -322,6 +322,7 @@ p {
   gap: 12px;
 }
 .name-banner .face {
+  color: var(--white);
   width: 56px;
   height: 56px;
   border-radius: 14px;
@@ -332,7 +333,7 @@ p {
   display: block;
   line-height: 1.1;
 }
-.name-banner span {
+.name-banner .nb-rel {
   font-size: 19px;
   color: var(--ink-2);
 }
