@@ -4,9 +4,10 @@ import mira from '../../api/mira.ts';
 import asr from '../../api/asr.ts';
 import tts from '../../api/tts.ts';
 import health from '../../api/health.ts';
+import push from '../../api/push.ts';
 
 type Handler = (req: any, res: any) => unknown;
-const routes: Record<string, Handler> = { mira, asr, tts, health };
+const routes: Record<string, Handler> = { mira, asr, tts, health, push };
 
 export default async (request: Request) => {
   const url = new URL(request.url);

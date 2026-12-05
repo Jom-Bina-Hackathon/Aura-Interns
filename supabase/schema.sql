@@ -86,3 +86,22 @@ create policy memories_rw on public.memories
   with check (household_id = public.request_household());
 
 grant select, insert, update, delete on public.households, public.people, public.calls, public.memories to anon, authenticated;
+
+-- Web Push subscriptions (so the elder's phone rings when Anchor is closed).
+-- Safe to run on its own if the tables above already exist.
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  household_id text not null references public.households(id) on delete cascade,
+  device_id text not null,
+  subscription jsonb not null,
+  endpoint text not null,
+  created_at timestamptz not null default now(),
+  unique (household_id, endpoint)
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists push_rw on public.push_subscriptions;
+create policy push_rw on public.push_subscriptions
+  for all to anon, authenticated
+  using (household_id = public.request_household())
+  with check (household_id = public.request_household());
+grant select, insert, update, delete on public.push_subscriptions to anon, authenticated;

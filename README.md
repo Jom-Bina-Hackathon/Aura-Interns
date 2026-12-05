@@ -81,7 +81,9 @@ npm run dev            # http://localhost:5173 (the /api functions run inside Vi
 1. **Supabase** (free tier): create a project, run `supabase/schema.sql` in the
    SQL editor.
 2. **Vercel** (Hobby): import this repo (framework: Vite) and set
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `ILMU_API_KEY`.
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `ILMU_API_KEY`, and for
+   closed-app ringing `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`
+   (`npx web-push generate-vapid-keys`).
    Or **Netlify** (free): import the repo (build settings come from
    `netlify.toml`) and set the same three variables. `netlify/functions/api.mts`
    runs the same `/api` handlers.
@@ -90,8 +92,12 @@ npm run dev            # http://localhost:5173 (the /api functions run inside Vi
 
 ## Known limits
 
-- The elder's phone rings only while Anchor is open (we keep the screen awake
-  with the Wake Lock API). Web Push for calls when closed is future work.
+- Closed-app ringing uses Web Push: the phone shows a persistent “Priya is
+  calling” notification (with vibration), and tapping it opens Anchor, which
+  connects the call. It is a notification, not a full-screen phone ring: the
+  web cannot take over the lock screen. It needs `VAPID_PUBLIC_KEY` and
+  `VAPID_PRIVATE_KEY` on the server and one tap on “Turn on ringing” on the
+  elder's phone.
 - Without a TURN server, some mobile networks can't connect peer to peer.
 
 ## Credits and third-party components

@@ -4,6 +4,7 @@ import { MiraFace, MiraSays } from '../components/Mira';
 import { RemoteAudio, Video } from '../components/Video';
 import { type CallEngine, type CallState } from '../lib/call';
 import { useCallEngine } from '../lib/useCallEngine';
+import { enablePush, pushStatus, type PushStatus } from '../lib/push';
 import { clock, duration, greeting, longDate } from '../lib/format';
 import { introLine, miraSay, rememberLine, stopSpeaking } from '../lib/mira';
 import { startRingtone } from '../lib/sound';
@@ -103,6 +104,7 @@ function Home({
           It's {longDate(now)}, {clock(now)}.
         </p>
       </div>
+      <RingSetup householdId={household.id} />
       <MiraSays compact text={people.length ? 'Tap a photo to call someone.' : 'Your family will add people here.'} />
       <div className="tiles">
         {people.map((p) => (
@@ -116,6 +118,37 @@ function Home({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Offer to let the phone ring when Anchor is closed (Web Push). Needs one tap from the elder or family. */
+function RingSetup({ householdId }: { householdId: string }) {
+  const [status, setStatus] = useState<PushStatus | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    pushStatus(householdId).then(setStatus);
+  }, [householdId]);
+  if (!status || status === 'on' || status === 'unsupported' || status === 'unconfigured') return null;
+  if (status === 'blocked')
+    return <p className="notice">Calls can't ring when Anchor is closed, because notifications are blocked for this site in the phone's settings.</p>;
+  return (
+    <div className="notice" style={{ display: 'grid', gap: 10 }}>
+      <b style={{ fontSize: 19 }}>Let calls ring even when Anchor is closed</b>
+      <button
+        className="btn btn-primary btn-block"
+        onClick={async () => {
+          setErr('');
+          try {
+            setStatus(await enablePush(householdId, 'elder'));
+          } catch (e) {
+            setErr(String((e as Error).message ?? e));
+          }
+        }}
+      >
+        Turn on ringing
+      </button>
+      {err ? <span>{err}</span> : null}
     </div>
   );
 }

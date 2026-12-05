@@ -1,4 +1,5 @@
 import type { Bus, Signal } from './bus';
+import { notifyCall } from './push';
 
 export type CallPhase = 'idle' | 'incoming' | 'outgoing' | 'connecting' | 'active' | 'ended';
 
@@ -41,6 +42,10 @@ export class CallEngine {
   private pc?: RTCPeerConnection;
   private pendingIce: RTCIceCandidateInit[] = [];
   private ringTimer?: number;
+  private reRing?: number;
+  private finished = new Set<string>();
+  /** Set by the family app so a ring also sends a push to a closed phone. */
+  pushMeta?: { householdId: string; fromName: string; relation: string };
   private off: () => void;
   /** Transcript and help count of the last call, for the call-ended screen. */
   lastSession?: { transcript: import('../types').TranscriptLine[]; helps: number };
@@ -92,7 +97,11 @@ export class CallEngine {
     } catch {
       /* calling without a mic still rings; we retry on connect */
     }
-    this.bus.send({ t: 'ring', callId, from: this.selfId, to: peer, kind });
+    const ring = () => this.bus.send({ t: 'ring', callId, from: this.selfId, to: peer, kind });
+    ring();
+    // Keep ringing: a phone that was asleep or just opened from a notification still catches it.
+    this.reRing = window.setInterval(() => (this.state.phase === 'outgoing' ? ring() : clearInterval(this.reRing)), 2500);
+    if (this.pushMeta && peer === 'elder') notifyCall({ ...this.pushMeta, to: peer, kind, callId });
     this.ringTimer = window.setTimeout(() => {
       if (this.state.phase === 'outgoing') {
         this.bus.send({ t: 'hangup', callId, from: this.selfId, to: peer });
@@ -202,6 +211,7 @@ export class CallEngine {
 
   private async onSignal(m: Signal) {
     if (m.t === 'ring') {
+      if (m.callId === this.state.callId || this.finished.has(m.callId)) return; // repeat of a ring we know
       if (this.state.phase !== 'idle' && this.state.phase !== 'ended') {
         this.bus.send({ t: 'decline', callId: m.callId, from: this.selfId, to: m.from });
         return;
@@ -227,6 +237,7 @@ export class CallEngine {
     switch (m.t) {
       case 'accept': {
         clearTimeout(this.ringTimer);
+        clearInterval(this.reRing);
         this.set({ phase: 'connecting', answeredAt: Date.now() });
         try {
           await this.getMedia(this.state.kind);
@@ -270,6 +281,8 @@ export class CallEngine {
 
   private finish(reason: CallState['endReason']) {
     clearTimeout(this.ringTimer);
+    clearInterval(this.reRing);
+    if (this.state.callId) this.finished.add(this.state.callId);
     this.pc?.close();
     this.pc = undefined;
     this.state.local?.getTracks().forEach((t) => t.stop());

@@ -33,6 +33,9 @@ export function FamilyApp({
 
   const me = data.people.find((p) => p.id === personId);
   const h = data.household;
+  useEffect(() => {
+    if (engine && me) engine.pushMeta = { householdId, fromName: me.name, relation: me.relation };
+  }, [engine, me, householdId]);
 
   if (data.loading) return <div className="center-card"><p>Loading…</p></div>;
   if (!h)
