@@ -35,7 +35,7 @@ export function ElderApp({ householdId, onReset }: { householdId: string; onRese
   if (engine && call.phase === 'ended' && peer)
     return <Ended engine={engine} call={call} person={peer} household={data.household} memories={data.memories} />;
 
-  return <Home household={data.household} people={data.people} online={online} onCall={(p, kind) => engine?.call(p.id, kind)} />;
+  return <Home household={data.household} people={data.people} online={online} onCall={(p, kind) => engine?.call(p.id, kind)} onUnlink={onReset} />;
 }
 
 /* ---------------------------------------------------------------- home */
@@ -45,11 +45,14 @@ function Home({
   people,
   online,
   onCall,
+  onUnlink,
 }: {
   household: Household;
   people: Person[];
   online: Set<string>;
   onCall: (p: Person, kind: 'voice' | 'video') => void;
+  /** Present only on a real linked phone: lets family link it to a different family. */
+  onUnlink?: () => void;
 }) {
   const [now, setNow] = useState(new Date());
   const [picked, setPicked] = useState<Person | null>(null);
@@ -96,11 +99,14 @@ function Home({
 
   return (
     <div className="phone">
-      <div className="device-owner" aria-label="Whose phone this is">
-        <img src="/icons/icon.svg" alt="" />
-        <span>
-          This is <b>{household.elderName}'s</b> phone
-        </span>
+      <div className="top-row">
+        <div className="device-owner" aria-label="Whose phone this is">
+          <img src="/icons/icon.svg" alt="" />
+          <span>
+            This is <b>{household.elderName}'s</b> phone
+          </span>
+        </div>
+        {onUnlink ? <PhoneMenu household={household} onUnlink={onUnlink} /> : null}
       </div>
       <div className="greet">
         <h1>
@@ -124,6 +130,50 @@ function Home({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Three dots, for family: shows which family this phone is linked to and lets them link it to another. */
+function PhoneMenu({ household, onUnlink }: { household: Household; onUnlink: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="phone-menu">
+      <button className="dots-btn" aria-label="Settings for family" aria-expanded={open} onClick={() => (setOpen(!open), setSure(false))}>
+        <span />
+        <span />
+        <span />
+      </button>
+      {open ? (
+        <div className="menu-pop" role="menu">
+          <div className="menu-info">
+            Linked to {household.elderName}'s family
+            <br />
+            <span className="mono">{household.id}</span>
+          </div>
+          {sure ? (
+            <>
+              <p style={{ fontSize: 15 }}>This phone will stop getting calls from this family. Link it to a different family?</p>
+              <button className="btn btn-danger btn-block" onClick={onUnlink}>
+                Yes, link to another family
+              </button>
+              <button className="btn btn-ghost btn-block" onClick={() => setSure(false)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn btn-soft btn-block" onClick={() => setSure(true)}>
+                Link to another family
+              </button>
+              <button className="btn btn-ghost btn-block" onClick={() => setOpen(false)}>
+                Close
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

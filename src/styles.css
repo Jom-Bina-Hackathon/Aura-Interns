@@ -1150,3 +1150,49 @@ p {
   font-weight: 700;
   margin-bottom: 8px;
 }
+
+.top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+}
+.phone-menu {
+  position: relative;
+}
+.dots-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.dots-btn span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  display: block;
+}
+.menu-pop {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  z-index: 10;
+  width: 260px;
+  background: var(--white);
+  border-radius: 18px;
+  box-shadow: var(--shadow), 0 0 0 1px var(--line);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+.menu-info {
+  font-size: 14px;
+  color: var(--ink-2);
+}
