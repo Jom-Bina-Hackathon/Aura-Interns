@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Face } from '../components/Face';
-import { MiraFace, MiraSays } from '../components/Mira';
+import { MiraSays, MiraStrip } from '../components/Mira';
 import { RemoteAudio, Video } from '../components/Video';
 import { type CallEngine, type CallState } from '../lib/call';
 import { useCallEngine } from '../lib/useCallEngine';
@@ -31,7 +31,7 @@ export function ElderApp({ householdId, onReset }: { householdId: string; onRese
 
   const peer = data.people.find((p) => p.id === call.peer);
   if (engine && call.phase !== 'idle' && call.phase !== 'ended' && peer)
-    return <CallView engine={engine} call={call} person={peer} household={data.household} memories={data.memories} />;
+    return <CallView engine={engine} call={call} person={peer} people={data.people} household={data.household} memories={data.memories} />;
   if (engine && call.phase === 'ended' && peer)
     return <Ended engine={engine} call={call} person={peer} household={data.household} memories={data.memories} />;
 
@@ -96,6 +96,12 @@ function Home({
 
   return (
     <div className="phone">
+      <div className="device-owner" aria-label="Whose phone this is">
+        <img src="/icons/icon.svg" alt="" />
+        <span>
+          This is <b>{household.elderName}'s</b> phone
+        </span>
+      </div>
       <div className="greet">
         <h1>
           {greeting(now)}, {household.elderName}.
@@ -159,12 +165,14 @@ function CallView({
   engine,
   call,
   person,
+  people,
   household,
   memories,
 }: {
   engine: CallEngine;
   call: CallState;
   person: Person;
+  people: Person[];
   household: Household;
   memories: Memory[];
 }) {
@@ -177,7 +185,10 @@ function CallView({
     active,
     local: call.local,
     remote: call.remote,
+    people,
     onCaption: (who, text) => engine.sendCaption(who, text),
+    onMiraState: (mode, text, tip) => engine.sendMira(mode, text, tip),
+    gateMic: (on) => engine.gateMic(on),
   });
 
   // Keep the transcript and help count for the ended screen.
@@ -274,6 +285,9 @@ function CallView({
   const status =
     call.phase === 'outgoing' ? 'Calling…' : call.phase === 'connecting' ? 'Connecting…' : `On the call ${elapsed}`;
 
+  const stripMode = !active ? (mira.talking ? 'speaking' : 'listening') : mira.mode;
+  const tip = mira.tip || (active && point && !mira.bubble ? `Things to talk about: ${point}` : '');
+
   return (
     <div className={`callscreen ${isVideo ? 'dark' : ''}`}>
       <RemoteAudio stream={isVideo ? undefined : call.remote} />
@@ -283,10 +297,12 @@ function CallView({
             <Face person={person} />
           </div>
           <Video stream={call.remote} className="remote" />
-          {call.local && !call.cameraOff ? <Video stream={call.local} muted className="self" /> : null}
-          <div className="mira-float">
-            <MiraSays text={mira.bubble} talking={mira.talking} listening={mira.listening} compact />
-          </div>
+          {call.local && !call.cameraOff ? (
+            <>
+              <Video stream={call.local} muted className="self" />
+              <span className="you-tag">You</span>
+            </>
+          ) : null}
           <div className="name-banner">
             <Face person={person} />
             <div>
@@ -296,33 +312,21 @@ function CallView({
           </div>
         </div>
       ) : (
-        <>
-          <div className="who">
-            <Face person={person} />
-            <h1>{person.name}</h1>
-            <div className="rel">{person.relation}</div>
-          </div>
-          <MiraSays text={mira.bubble} talking={mira.talking} listening={mira.listening} />
-        </>
+        <div className="who">
+          <Face person={person} />
+          <h1>{person.name}</h1>
+          <div className="rel">{person.relation}</div>
+        </div>
       )}
+      <MiraStrip mode={stripMode} text={mira.bubble} tip={tip} onAsk={active && mira.allowed !== undefined ? () => mira.help('button') : undefined} />
       <div className="status-line timer" aria-live="polite">
         {status}
+        {call.muted ? ' · you are muted' : ''}
       </div>
       {mira.lastHeard ? (
         <div className="captions">
           {mira.lastHeard.who === 'caller' ? `${person.name}: ` : 'You: '}“{mira.lastHeard.text}”
         </div>
-      ) : null}
-      {point && active ? (
-        <div className="talk-card">
-          <div className="label">Things to talk about</div>
-          <p>{point}</p>
-        </div>
-      ) : null}
-      {active ? (
-        <button className="btn btn-soft help-btn" onClick={() => mira.help('button')}>
-          <MiraFace size={36} /> Help me remember
-        </button>
       ) : null}
       <div className="call-controls">
         <button className="btn ctl" aria-pressed={call.muted} onClick={() => engine.toggleMute()}>

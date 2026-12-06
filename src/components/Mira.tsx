@@ -54,3 +54,75 @@ export function MiraSays({
     </div>
   );
 }
+
+export type MiraStripMode = 'off' | 'listening' | 'thinking' | 'waiting' | 'speaking';
+
+const MODE_LABEL: Record<MiraStripMode, string> = {
+  off: 'Mira is off',
+  listening: 'Mira is listening',
+  thinking: 'Mira is thinking',
+  waiting: 'Mira will say this at the next pause',
+  speaking: 'Mira is speaking',
+};
+
+/**
+ * Mira's place on a call screen: a strip below the video (never over it).
+ * Shows clearly whether she is listening, thinking or speaking, what she
+ * says, and a quiet tip. The same strip appears on both phones.
+ */
+export function MiraStrip({
+  mode,
+  text,
+  tip,
+  onAsk,
+  forName,
+}: {
+  mode: MiraStripMode;
+  text?: string;
+  tip?: string;
+  onAsk?: () => void;
+  /** Set on the caller's screen: "Mira is speaking to Raj". */
+  forName?: string;
+}) {
+  const label = forName && mode === 'speaking' ? `Mira is speaking to ${forName}` : MODE_LABEL[mode];
+  const showText = mode === 'speaking' || mode === 'thinking' || mode === 'waiting' ? text : tip || text;
+  return (
+    <section className={`mira-strip mode-${mode}`} aria-live="polite" aria-label={label}>
+      <div className="mira-strip-face">
+        <MiraFace talking={mode === 'speaking'} listening={mode === 'listening'} size={56} />
+      </div>
+      <div className="mira-strip-body">
+        <div className="mira-status">
+          {mode === 'speaking' ? (
+            <span className="wave" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : mode === 'thinking' ? (
+            <span className="dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : mode === 'listening' ? (
+            <span className="pulse" aria-hidden="true" />
+          ) : null}
+          <span>{label}</span>
+        </div>
+        {showText ? (
+          <p className={`mira-text ${mode === 'speaking' ? 'live' : tip && showText === tip ? 'tip' : ''}`} key={showText}>
+            {showText}
+          </p>
+        ) : null}
+      </div>
+      {onAsk ? (
+        <button className="btn btn-primary ask-mira" onClick={onAsk} disabled={mode === 'thinking' || mode === 'waiting' || mode === 'speaking'}>
+          Ask Mira
+        </button>
+      ) : null}
+    </section>
+  );
+}

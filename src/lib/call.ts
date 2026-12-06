@@ -39,6 +39,8 @@ export class CallEngine {
   state: CallState = { phase: 'idle', kind: 'video', muted: false, cameraOff: false };
   private listeners = new Set<(s: CallState) => void>();
   private captionListeners = new Set<(c: { who: string; text: string }) => void>();
+  private miraListeners = new Set<(m: { mode: string; text: string; tip?: string }) => void>();
+  private micGated = false;
   private pc?: RTCPeerConnection;
   private pendingIce: RTCIceCandidateInit[] = [];
   private ringTimer?: number;
@@ -138,6 +140,25 @@ export class CallEngine {
     this.finish(phase === 'outgoing' ? 'missed' : 'hangup');
   }
 
+  onMira(cb: (m: { mode: string; text: string; tip?: string }) => void) {
+    this.miraListeners.add(cb);
+    return () => {
+      this.miraListeners.delete(cb);
+    };
+  }
+
+  sendMira(mode: string, text: string, tip?: string) {
+    const { callId, peer } = this.state;
+    if (!callId || !peer) return;
+    this.bus.send({ t: 'mira', callId, from: this.selfId, to: peer, mode, text, tip });
+  }
+
+  /** Silence our mic while Mira talks, so the caller isn't talked over and Mira isn't transcribed. */
+  gateMic(on: boolean) {
+    this.micGated = on;
+    this.state.local?.getAudioTracks().forEach((t) => (t.enabled = !on && !this.state.muted));
+  }
+
   sendCaption(who: string, text: string) {
     const { callId, peer } = this.state;
     if (!callId || !peer) return;
@@ -146,7 +167,7 @@ export class CallEngine {
 
   toggleMute() {
     const muted = !this.state.muted;
-    this.state.local?.getAudioTracks().forEach((t) => (t.enabled = !muted));
+    this.state.local?.getAudioTracks().forEach((t) => (t.enabled = !muted && !this.micGated));
     this.set({ muted });
   }
 
@@ -275,6 +296,9 @@ export class CallEngine {
         break;
       case 'caption':
         this.captionListeners.forEach((cb) => cb({ who: m.who, text: m.text }));
+        break;
+      case 'mira':
+        this.miraListeners.forEach((cb) => cb({ mode: m.mode, text: m.text, tip: m.tip }));
         break;
     }
   }

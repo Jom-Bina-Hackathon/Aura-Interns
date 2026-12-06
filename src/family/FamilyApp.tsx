@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { Face } from '../components/Face';
-import { MiraSays } from '../components/Mira';
+import { MiraSays, MiraStrip, type MiraStripMode } from '../components/Mira';
 import { Switch } from '../components/Switch';
 import { RemoteAudio, Video } from '../components/Video';
 import { type CallEngine, type CallState } from '../lib/call';
@@ -66,16 +66,26 @@ export function FamilyApp({
           Mira and settings
         </NavLink>
         <div className="who-am-i">
-          Signed in as <b>{me?.name ?? 'family'}</b> for {h.elderName}'s phone.
-          <br />
           <button className="btn btn-ghost" style={{ minHeight: 36, fontSize: 14, marginTop: 8 }} onClick={onSignOut}>
-            Switch family
+            Not {me?.name ?? 'you'}? Switch
           </button>
         </div>
       </nav>
       <main className="main">
-        <div className="head-row" style={{ marginBottom: 12 }}>
-          <div />
+        <div className="head-row identity-row" style={{ marginBottom: 12 }}>
+          <div className="identity" aria-label="Who you are signed in as">
+            {me ? <Face person={me} /> : null}
+            <div>
+              <div className="identity-label">You are signed in as</div>
+              <b>
+                {me?.name ?? 'Family member'}
+                {me?.relation ? <span className="identity-rel"> · {me.relation.replace(/^your\s+/i, `${h.elderName}'s `)}</span> : null}
+              </b>
+              <div className="identity-label">
+                {h.elderName}'s family · code <span className="mono">{h.id}</span>
+              </div>
+            </div>
+          </div>
           <div className="row-actions">
             <span className="status-line" style={{ alignSelf: 'center', fontSize: 15 }}>
               {h.elderName}'s phone is {elderOnline ? <b style={{ color: '#2e8b57' }}>online</b> : 'offline'}
@@ -420,6 +430,7 @@ function Settings({ household }: { household: Household }) {
             <span>For Mira's voice and listening.</span>
           </div>
           <select className="btn btn-ghost" value={s.language} onChange={(e) => upd({ language: e.target.value })} aria-label="Language">
+            <option value="auto">Mixed (detect automatically)</option>
             <option value="en">English</option>
             <option value="ms">Bahasa Malaysia</option>
             <option value="zh">中文</option>
@@ -450,16 +461,10 @@ function Settings({ household }: { household: Household }) {
 
 function FamilyCall({ engine, call, household, me }: { engine: CallEngine; call: CallState; household: Household; me?: Person }) {
   const [caption, setCaption] = useState<{ who: string; text: string } | null>(null);
-  const [mira, setMira] = useState('');
+  const [mira, setMira] = useState<{ mode: string; text: string; tip?: string }>({ mode: 'listening', text: '' });
   const [now, setNow] = useState(Date.now());
-  useEffect(
-    () =>
-      engine.onCaption((c) => {
-        if (c.who === 'mira') setMira(c.text);
-        else setCaption(c);
-      }),
-    [engine],
-  );
+  useEffect(() => engine.onCaption((c) => c.who !== 'mira' && setCaption(c)), [engine]);
+  useEffect(() => engine.onMira(setMira), [engine]);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
@@ -518,22 +523,31 @@ function FamilyCall({ engine, call, household, me }: { engine: CallEngine; call:
         </div>
         {isVideo ? <Video stream={call.remote} className="remote" /> : null}
         {call.local && !call.cameraOff ? <Video stream={call.local} muted className="self" /> : null}
-        {mira ? (
-          <div className="mira-float">
-            <MiraSays compact text={mira} label={`Mira (to ${household.elderName})`} />
+        {call.local && !call.cameraOff ? <span className="you-tag">You{me ? ` (${me.name})` : ''}</span> : null}
+        <div className="name-banner">
+          <Face person={elder} />
+          <div>
+            <b>{household.elderName}</b>
+            <span className="nb-rel">You are {me?.name ?? 'family'}</span>
           </div>
-        ) : null}
+        </div>
       </div>
+      {household.settings.miraListens && household.settings.elderConsent && call.phase === 'active' ? (
+        <MiraStrip
+          mode={(['off', 'listening', 'thinking', 'waiting', 'speaking'].includes(mira.mode) ? mira.mode : 'listening') as MiraStripMode}
+          text={mira.text}
+          tip={mira.tip}
+          forName={household.elderName}
+        />
+      ) : null}
       <div className="status-line">
         {call.phase === 'outgoing'
           ? `Calling ${household.elderName}…`
           : call.phase === 'connecting'
             ? 'Connecting…'
             : `With ${household.elderName} · ${call.answeredAt ? duration(now - call.answeredAt) : ''}`}
+        {call.muted ? ' · you are muted' : ''}
       </div>
-      {household.settings.miraListens && household.settings.elderConsent ? (
-        <div className="captions">Mira is listening to help {household.elderName}. {me ? '' : ''}</div>
-      ) : null}
       {caption ? (
         <div className="captions">
           {caption.who === 'elder' ? household.elderName : 'You'}: “{caption.text}”

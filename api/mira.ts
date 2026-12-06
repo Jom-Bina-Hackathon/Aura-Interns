@@ -6,7 +6,8 @@ interface Line {
   text: string;
 }
 interface Body {
-  task: 'hint' | 'summary';
+  task: 'hint' | 'summary' | 'assess';
+  family?: { name?: string; relation?: string }[];
   elderName?: string;
   person?: { name?: string; relation?: string; about?: string; talkingPoints?: string[] };
   memories?: { text: string; createdAt?: string }[];
@@ -32,6 +33,9 @@ function context(b: Body) {
     p.about ? `About ${caller}: ${clip(p.about, 300)}` : '',
     p.talkingPoints?.length ? `Things to talk about: ${p.talkingPoints.slice(0, 6).map((t) => clip(t, 120)).join('; ')}` : '',
     b.memories?.length ? `From earlier calls: ${b.memories.slice(0, 6).map((m) => clip(m.text, 200)).join(' | ')}` : '',
+    b.family?.length
+      ? `Other people ${elder} knows: ${b.family.slice(0, 12).map((f) => `${clip(f.name, 40)} (${clip(f.relation, 40).replace(/^your\s+/i, `${elder}'s `)})`).join(', ')}`
+      : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -64,6 +68,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         80,
       );
       return res.status(200).json({ text: text.replace(/^["']|["']$/g, '') });
+    }
+
+    if (b.task === 'assess') {
+      // Proactive check after the elder replies: are they confused or reaching for something?
+      const raw = await chat(
+        [
+          {
+            role: 'system',
+            content:
+              `You are Mira, quietly supporting ${elder}, an older person living with dementia, during a call with ${caller}. ` +
+              `Look at the last few lines. Decide if ${elder} is confused, lost, has the wrong person or fact, or is reaching for a name or detail. ` +
+              `Most of the time they are fine: then help is false. Only help when it would clearly make the conversation easier. ` +
+              `Reply with JSON only: {"help": boolean, "whisper": string}. whisper: max 18 words in ${lang}, to ${elder} as "you", ` +
+              `giving the missing fact or a gentle next thing to say. Use only the facts given. Never mention memory or dementia.`,
+          },
+          { role: 'user', content: `Facts:\n${facts}\n\nConversation (latest last):\n${lines}` },
+        ],
+        90,
+      );
+      const m = raw.match(/\{[\s\S]*\}/);
+      try {
+        const j = m ? JSON.parse(m[0]) : {};
+        return res.status(200).json({ help: !!j.help && !!j.whisper, whisper: clip(j.whisper, 200) });
+      } catch {
+        return res.status(200).json({ help: false, whisper: '' });
+      }
     }
 
     if (b.task === 'summary') {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Face } from '../components/Face';
-import { MiraFace, MiraSays } from '../components/Mira';
+import { MiraSays, MiraStrip } from '../components/Mira';
 import { summariseCall } from '../lib/ai';
 import { DEMO_HOUSEHOLD_ID, DEMO_SCRIPT } from '../lib/demoData';
 import { clock, duration, greeting, longDate } from '../lib/format';
@@ -85,7 +85,7 @@ function DemoCall({
 }) {
   const h = data.household!;
   const mine = useMemo(() => data.memories.filter((m) => m.personId === person.id), [data.memories, person.id]);
-  const mira = useMira({ household: h, person, memories: data.memories, active: phase === 'active' });
+  const mira = useMira({ household: h, person, people: data.people, memories: data.memories, active: phase === 'active' });
   const [callerTalking, setCallerTalking] = useState(false);
   const [line, setLine] = useState<{ who: string; text: string } | null>(null);
   const [answeredAt, setAnsweredAt] = useState(0);
@@ -143,7 +143,8 @@ function DemoCall({
         if (off || cancelled.current) return;
         const who = l.who === 'caller' ? person.name : 'You';
         setLine({ who, text: l.text });
-        miraRef.current.addLine({ who: l.who, text: l.text, at: Date.now() });
+        if (l.who === 'caller') miraRef.current.heardCaller({ who: 'caller', text: l.text, at: Date.now() });
+        else miraRef.current.addLine({ who: 'elder', text: l.text, at: Date.now() });
         if (l.who === 'caller') setCallerTalking(true);
         await speakBrowser(l.text, 'en', l.who === 'caller' ? { voice: v.caller, pitch: 1.15, rate: 1 } : { voice: v.elder, pitch: 0.8, rate: 0.85 });
         setCallerTalking(false);
@@ -298,9 +299,7 @@ function DemoCall({
             }}
           />
         </div>
-        <div className="mira-float">
-          <MiraSays text={mira.bubble} talking={mira.talking} listening compact />
-        </div>
+
         <div className="name-banner">
           <Face person={person} />
           <div>
@@ -309,21 +308,18 @@ function DemoCall({
           </div>
         </div>
       </div>
+      <MiraStrip
+        mode={mira.mode === 'off' ? 'listening' : mira.mode}
+        text={mira.bubble}
+        tip={mira.tip || (point && !mira.bubble ? `Things to talk about: ${point}` : '')}
+        onAsk={() => mira.help('button')}
+      />
       <div className="status-line timer">On the call {duration(now - answeredAt)}</div>
       {line ? (
         <div className="captions">
           {line.who}: “{line.text}”
         </div>
       ) : null}
-      {point ? (
-        <div className="talk-card">
-          <div className="label">Things to talk about</div>
-          <p>{point}</p>
-        </div>
-      ) : null}
-      <button className="btn btn-soft help-btn" onClick={() => mira.help('button')}>
-        <MiraFace size={36} /> Help me remember
-      </button>
       <div className="call-controls">
         <span />
         <span />

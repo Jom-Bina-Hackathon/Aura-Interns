@@ -9,7 +9,9 @@ export type Signal =
   | { t: 'sdp'; callId: string; from: string; to: string; sdp: RTCSessionDescriptionInit }
   | { t: 'ice'; callId: string; from: string; to: string; cand: RTCIceCandidateInit }
   /** Live caption line, so the caller's screen can show what Mira hears and says. */
-  | { t: 'caption'; callId: string; from: string; to: string; who: string; text: string };
+  | { t: 'caption'; callId: string; from: string; to: string; who: string; text: string }
+  /** What Mira is doing on the elder's phone, so the caller sees it too. */
+  | { t: 'mira'; callId: string; from: string; to: string; mode: string; text: string; tip?: string };
 
 export interface Bus {
   send(msg: Signal): void;

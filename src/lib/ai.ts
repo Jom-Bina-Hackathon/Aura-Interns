@@ -41,6 +41,8 @@ export interface HintContext {
   transcript: TranscriptLine[];
   language: string;
   reason: string;
+  /** Other people the elder knows, so Mira can untangle names. */
+  family?: { name: string; relation: string }[];
 }
 
 /** A short whisper for the elder when they are stuck. */
@@ -54,6 +56,13 @@ export interface CallSummary {
   summary: string;
   memory: string;
   nextPoints: string[];
+}
+
+/** Proactive check after the elder speaks: should Mira step in, and with what? */
+export async function assess(ctx: Omit<HintContext, 'reason'>): Promise<string | null> {
+  if (!(await aiHealth()).ilmu) return null;
+  const r = await post<{ help: boolean; whisper: string }>('/api/mira', { task: 'assess', ...ctx }, 7000);
+  return r?.help && r.whisper ? r.whisper.trim() : null;
 }
 
 /** After the call: what happened, one thing to remember, and ideas for next time. */
@@ -86,7 +95,7 @@ export async function transcribe(audio: Blob, language: string, prompt?: string)
 }
 
 /** Mira's voice from ILMU TTS, cached by text so repeated lines are free. */
-export async function ttsAudio(text: string, language: string): Promise<Blob | null> {
+export async function ttsAudio(text: string, language: string, timeoutMs = 6000): Promise<Blob | null> {
   const key = `/tts-cache/${language}/${encodeURIComponent(text)}`;
   let cache: Cache | null = null;
   try {
@@ -97,7 +106,7 @@ export async function ttsAudio(text: string, language: string): Promise<Blob | n
     cache = null;
   }
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 6000);
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const r = await fetch('/api/tts', {
       method: 'POST',

@@ -45,26 +45,36 @@ export function stopSpeaking() {
 export async function miraSay(
   text: string,
   lang = 'en',
-  hooks: { onStart?: () => void; onEnd?: () => void; volume?: number } = {},
+  hooks: { onStart?: () => void; onEnd?: () => void; volume?: number; ttsTimeoutMs?: number } = {},
 ) {
   stopSpeaking();
-  hooks.onStart?.();
+  let started = false;
+  const start = () => {
+    if (!started) {
+      started = true;
+      hooks.onStart?.();
+    }
+  };
   try {
     const { ilmu } = await aiHealth();
-    const blob = ilmu ? await ttsAudio(text, lang) : null;
+    // ILMU's voice if it arrives quickly (or is cached); otherwise the browser's, so Mira is never late.
+    const blob = ilmu ? await ttsAudio(text, lang, hooks.ttsTimeoutMs ?? 6000) : null;
     if (blob) {
       const a = new Audio(URL.createObjectURL(blob));
       a.volume = hooks.volume ?? 1;
       currentAudio = a;
       await new Promise<void>((resolve) => {
+        a.onplaying = start;
         a.onended = () => resolve();
         a.onerror = () => resolve();
         a.play().catch(() => resolve());
       });
     } else {
-      await speakBrowser(text, lang);
+      start();
+      await speakBrowser(text, lang === 'auto' ? 'en' : lang);
     }
   } finally {
+    start();
     hooks.onEnd?.();
   }
 }
@@ -149,19 +159,29 @@ export function levelMeter(stream: MediaStream) {
 
 export interface ListenerOptions {
   language: string;
-  /** Names to bias recognition: the caller's name, family names. */
-  hintWords: string;
+  /** Names and recent words to bias recognition: the caller's name, family names. */
+  hintWords: () => string;
   onLine: (line: TranscriptLine) => void;
-  /** Elder has been quiet for a while after the caller asked something. */
-  onSilenceAfterQuestion?: () => void;
+  /** Voice activity changes, for "is anyone talking right now". */
+  onVoice?: (speaking: boolean) => void;
 }
 
-const CHUNK_MS = 7000;
-const SPEECH_LEVEL = 0.012;
+export const SPEECH_LEVEL = 0.012;
+const FRAME_MS = 50;
+const END_PAUSE_MS = 700; // a pause this long ends a sentence
+const MIN_SEG_MS = 900;
+const MAX_SEG_MS = 14000;
+const IDLE_RESET_MS = 8000; // throw away long silent segments
+const MIN_VOICED_FRAMES = 6; // ~0.3 s of voice before we pay to transcribe
+
+/** Short phrases speech recognisers often invent on silence or noise. */
+const NOISE_TEXT = /^(thank you\.?|thanks\.?|terima kasih\.?|you\.?|bye\.?|\W*)$/i;
 
 /**
- * Listens to one side of the call: records short chunks, skips silent ones
- * (so we only pay for speech), and sends the rest to ILMU speech to text.
+ * Listens to one side of the call. The recorder runs continuously and is cut
+ * at natural pauses (not every N seconds), so words are not chopped in half
+ * and each sentence reaches ILMU speech to text as soon as it ends. Silent
+ * stretches are dropped, so we only pay for speech.
  */
 export function listenTo(stream: MediaStream, who: 'elder' | 'caller', opts: ListenerOptions) {
   let stopped = false;
@@ -169,45 +189,73 @@ export function listenTo(stream: MediaStream, who: 'elder' | 'caller', opts: Lis
   let meter: ReturnType<typeof levelMeter> | null = null;
   let tick = 0;
   let wait = 0;
-  let voiced = 0;
   const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
 
-  const begin = () => {
-    // The remote stream gets its tracks a moment after the call connects.
+  let segStart = 0;
+  let voicedFrames = 0;
+  let lastVoiceAt = 0;
+  let speaking = false;
+  let seg = { send: false };
+
+  const startSegment = (audioOnly: MediaStream) => {
     if (stopped) return;
+    const mySeg = { send: false };
+    seg = mySeg;
+    voicedFrames = 0;
+    lastVoiceAt = 0;
+    segStart = Date.now();
+    try {
+      const r = new MediaRecorder(audioOnly, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
+      const mine: Blob[] = [];
+      r.ondataavailable = (e) => e.data.size && mine.push(e.data);
+      r.onstop = async () => {
+        if (!stopped) startSegment(audioOnly);
+        if (!mySeg.send || !mine.length) return;
+        const text = await transcribe(new Blob(mine, { type: mine[0].type || 'audio/webm' }), opts.language, opts.hintWords());
+        const clean = text?.trim() ?? '';
+        if (clean.length > 1 && !NOISE_TEXT.test(clean) && !stopped) opts.onLine({ who, text: clean, at: Date.now() });
+      };
+      r.start();
+      rec = r;
+    } catch {
+      wait = window.setTimeout(() => startSegment(audioOnly), 1000);
+    }
+  };
+
+  const cut = (send: boolean) => {
+    seg.send = send;
+    if (rec?.state === 'recording') rec.stop();
+  };
+
+  const begin = () => {
+    if (stopped) return;
+    // The remote stream gets its tracks a moment after the call connects.
     if (!stream.getAudioTracks().length) {
       wait = window.setTimeout(begin, 500);
       return;
     }
     const audioOnly = new MediaStream(stream.getAudioTracks());
     meter = levelMeter(audioOnly);
+    startSegment(audioOnly);
     tick = window.setInterval(() => {
-      if (meter && meter.level() > SPEECH_LEVEL) voiced++;
-    }, 100);
-
-    const cycle = () => {
-      if (stopped) return;
-      const chunks: Blob[] = [];
-      voiced = 0;
-      try {
-        rec = new MediaRecorder(audioOnly, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 24000 });
-        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-        rec.onstop = async () => {
-          const hadSpeech = voiced >= 4; // at least ~0.4 s of voice in the chunk
-          if (!stopped) cycle();
-          if (!hadSpeech || !chunks.length) return;
-          const text = await transcribe(new Blob(chunks, { type: chunks[0].type || 'audio/webm' }), opts.language, opts.hintWords);
-          if (text && text.length > 1 && !stopped) opts.onLine({ who, text, at: Date.now() });
-        };
-        rec.start();
-      } catch {
-        // Track not ready yet: try again shortly.
-        wait = window.setTimeout(cycle, 1000);
-        return;
+      if (!meter || rec?.state !== 'recording') return;
+      const now = Date.now();
+      const voiced = meter.level() > SPEECH_LEVEL;
+      if (voiced) {
+        voicedFrames++;
+        lastVoiceAt = now;
       }
-      setTimeout(() => rec?.state === 'recording' && rec.stop(), CHUNK_MS);
-    };
-    cycle();
+      const isSpeaking = voiced || (lastVoiceAt > 0 && now - lastVoiceAt < 400);
+      if (isSpeaking !== speaking) {
+        speaking = isSpeaking;
+        opts.onVoice?.(speaking);
+      }
+      const age = now - segStart;
+      const hasSpeech = voicedFrames >= MIN_VOICED_FRAMES;
+      if (hasSpeech && lastVoiceAt && now - lastVoiceAt > END_PAUSE_MS && age > MIN_SEG_MS) cut(true);
+      else if (age > MAX_SEG_MS) cut(hasSpeech);
+      else if (!hasSpeech && age > IDLE_RESET_MS) cut(false);
+    }, FRAME_MS);
   };
   begin();
 
