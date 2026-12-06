@@ -426,18 +426,6 @@ function Settings({ household }: { household: Household }) {
         </div>
         <div className="toggle-row">
           <div>
-            <b>Language</b>
-            <span>For Mira's voice and listening.</span>
-          </div>
-          <select className="btn btn-ghost" value={s.language} onChange={(e) => upd({ language: e.target.value })} aria-label="Language">
-            <option value="auto">Mixed (detect automatically)</option>
-            <option value="en">English</option>
-            <option value="ms">Bahasa Malaysia</option>
-            <option value="zh">中文</option>
-          </select>
-        </div>
-        <div className="toggle-row">
-          <div>
             <b>{household.elderName} agreed to Mira</b>
             <span>{s.elderConsent ? 'Yes, on their phone.' : 'Not yet. They are asked when their phone is set up.'}</span>
           </div>

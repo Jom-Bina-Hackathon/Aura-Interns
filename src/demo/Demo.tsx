@@ -117,11 +117,11 @@ function DemoCall({
       mira.setBubble(intro);
       await new Promise((r) => setTimeout(r, 700));
       if (off) return;
-      await miraSay(intro, h.settings.language);
+      await miraSay(intro, 'en');
       const mem = rememberLine(mine);
       if (off || !mem) return;
       mira.setBubble(`${intro} ${mem}`);
-      await miraSay(mem, h.settings.language);
+      await miraSay(mem, 'en');
     })();
     return () => {
       off = true;
@@ -197,7 +197,7 @@ function DemoCall({
       const first = `That was ${person.name}, ${person.relation}.`;
       setEndText(first);
       setEndTalking(true);
-      await miraSay(first, h.settings.language);
+      await miraSay(first, 'en');
       setEndTalking(false);
       if (off) return;
       const sum =
@@ -206,7 +206,7 @@ function DemoCall({
           person,
           memories: mine.slice(0, 6),
           transcript,
-          language: h.settings.language,
+          language: 'en',
         })) ?? {
           summary: 'Priya called. Arjun finished his exams, she brought strawberries from Cameron Highlands, and she is visiting on Sunday.',
           memory: 'Priya told you she is visiting on Sunday with strawberries from Cameron Highlands.',
@@ -220,7 +220,7 @@ function DemoCall({
       const l = `I'll remember: ${sum.memory}`;
       setEndText(l);
       setEndTalking(true);
-      await miraSay(l, h.settings.language);
+      await miraSay(l, 'en');
       setEndTalking(false);
     })();
     return () => {

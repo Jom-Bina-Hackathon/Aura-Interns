@@ -211,11 +211,11 @@ function CallView({
       await new Promise((r) => setTimeout(r, 600));
       if (cancelled) return;
       mira.setBubble(line);
-      await miraSay(line, household.settings.language);
+      await miraSay(line, 'en');
       if (cancelled) return;
       if (memory) {
         mira.setBubble(`${line} ${memory}`);
-        await miraSay(memory, household.settings.language);
+        await miraSay(memory, 'en');
       }
     })();
     return () => {
@@ -231,7 +231,7 @@ function CallView({
     if (call.phase !== 'outgoing') return;
     const line = introLine(person, 'outgoing');
     mira.setBubble(line);
-    miraSay(line, household.settings.language);
+    miraSay(line, 'en');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [call.phase === 'outgoing']);
 
@@ -392,7 +392,7 @@ function Ended({
     setText(said);
     (async () => {
       setTalking(true);
-      await miraSay(said, household.settings.language);
+      await miraSay(said, 'en');
       setTalking(false);
       await store.saveCall(record).catch(() => {});
       const spoken = session.transcript.filter((l) => l.who !== 'mira');
@@ -402,7 +402,7 @@ function Ended({
           person,
           memories: memories.filter((m) => m.personId === person.id).slice(0, 6),
           transcript: session.transcript,
-          language: household.settings.language,
+          language: 'en',
         });
         if (sum) {
           record.summary = sum.summary;
@@ -415,7 +415,7 @@ function Ended({
             const line = `I'll remember: ${sum.memory}`;
             setText(line);
             setTalking(true);
-            await miraSay(line, household.settings.language);
+            await miraSay(line, 'en');
             setTalking(false);
           }
         }

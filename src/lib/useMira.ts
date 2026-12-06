@@ -74,7 +74,7 @@ export function useMira({ household, person, people = [], memories, active, loca
   ctx.current = { household, person, people, memories, onCaption, onMiraState, gateMic };
 
   const settings = household?.settings;
-  const lang = settings?.language ?? 'en';
+  const lang = 'en'; // Anchor is English-only for now
 
   const publish = () => ctx.current.onMiraState?.(modeRef.current, bubbleRef.current, tipRef.current);
   const setMode = (m: MiraMode) => {
@@ -123,7 +123,7 @@ export function useMira({ household, person, people = [], memories, active, loca
       setMode('listening');
       return;
     }
-    await miraSay(text, h?.settings.language ?? 'en', {
+    await miraSay(text, 'en', {
       volume: opts.volume,
       ttsTimeoutMs: 3000,
       onStart: () => {
@@ -171,7 +171,7 @@ export function useMira({ household, person, people = [], memories, active, loca
                   person: p,
                   memories: mem.filter((m) => m.personId === p.id).slice(0, 6),
                   transcript: tRef.current.slice(-14),
-                  language: h.settings.language,
+                  language: 'en',
                   family: familyList(),
                   reason:
                     reason === 'button'
@@ -229,7 +229,7 @@ export function useMira({ household, person, people = [], memories, active, loca
         person: p,
         memories: mem.filter((m) => m.personId === p.id).slice(0, 6),
         transcript: recent,
-        language: h.settings.language,
+        language: 'en',
         family: familyList(),
       });
       if (whisper) help('assess', false, whisper);
@@ -280,7 +280,7 @@ export function useMira({ household, person, people = [], memories, active, loca
         if (local) stops.push(listenTo(local, 'elder', { language: lang, hintWords, onLine: onElderLine }));
         if (remote) stops.push(listenTo(remote, 'caller', { language: lang, hintWords, onLine: onCallerLine }));
       } else {
-        const stop = browserRecognition(lang === 'auto' ? 'en' : lang, (text) => onElderLine({ who: 'elder', text, at: Date.now() }));
+        const stop = browserRecognition(lang, (text) => onElderLine({ who: 'elder', text, at: Date.now() }));
         if (stop) stops.push(stop);
       }
       setListening(stops.length > 0);

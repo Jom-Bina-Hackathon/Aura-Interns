@@ -58,9 +58,9 @@ function Consent({ household, onDone }: { household: Household; onDone: (r: Devi
   const text = `Hello ${household.elderName}, I'm Mira. When someone calls, I'll tell you who it is. During calls I can listen, and help if you can't remember something. Is that okay?`;
   useEffect(() => {
     setTalking(true);
-    miraSay(text, household.settings.language).finally(() => setTalking(false));
+    miraSay(text, 'en').finally(() => setTalking(false));
     return () => stopSpeaking();
-  }, [text, household.settings.language]);
+  }, [text, 'en']);
   const answer = async (yes: boolean) => {
     stopSpeaking();
     await storeFor(household.id).updateHousehold({
