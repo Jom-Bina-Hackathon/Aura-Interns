@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { Face } from '../components/Face';
+import { RingSetup } from '../components/RingSetup';
 import { MiraSays, MiraStrip, type MiraStripMode } from '../components/Mira';
 import { Switch } from '../components/Switch';
 import { RemoteAudio, Video } from '../components/Video';
@@ -91,16 +92,21 @@ export function FamilyApp({
           </div>
           <div className="row-actions">
             <span className="status-line" style={{ alignSelf: 'center', fontSize: 15 }}>
-              {h.elderName}'s phone is {elderOnline ? <b style={{ color: '#2e8b57' }}>online</b> : 'offline'}
+              {h.elderName}'s phone is {elderOnline ? <b style={{ color: '#2e8b57' }}>online</b> : 'not on Anchor: calling sends a notification'}
             </span>
-            <button className="btn btn-primary" disabled={!elderOnline || !me} onClick={() => engine?.call('elder', 'video')}>
+            <button className="btn btn-primary" disabled={!me} onClick={() => engine?.call('elder', 'video')}>
               Video call {h.elderName}
             </button>
-            <button className="btn btn-soft" disabled={!elderOnline || !me} onClick={() => engine?.call('elder', 'voice')}>
+            <button className="btn btn-soft" disabled={!me} onClick={() => engine?.call('elder', 'voice')}>
               Voice call
             </button>
           </div>
         </div>
+        {me && h.id !== DEMO_HOUSEHOLD_ID ? (
+          <div style={{ marginBottom: 16 }}>
+            <RingSetup householdId={h.id} deviceId={me.id} title={`Get a notification when ${h.elderName} calls you`} />
+          </div>
+        ) : null}
         <Routes>
           <Route path="people" element={<People data={data} household={h} online={online} base={base} />} />
           <Route path="people/:id" element={<EditPerson data={data} household={h} base={base} />} />

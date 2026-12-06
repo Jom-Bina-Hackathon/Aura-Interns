@@ -34,7 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       title: `${clip(b.fromName, 40) || 'Someone'} is calling`,
       body: `${clip(b.relation, 60)}${b.kind === 'video' ? ' · video call' : ' · phone call'}`.replace(/^ · /, ''),
       callId: clip(b.callId, 60),
-      url: '/phone',
+      url: to === 'elder' ? '/phone' : '/family',
     });
     let sent = 0;
     await Promise.all(

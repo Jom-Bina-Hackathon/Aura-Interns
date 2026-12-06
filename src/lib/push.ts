@@ -20,13 +20,22 @@ async function serverKey(): Promise<string | null> {
 }
 
 /** Is the phone set up to ring when Anchor is closed? */
-export async function pushStatus(householdId: string): Promise<PushStatus> {
+export async function pushStatus(householdId: string, deviceId: string): Promise<PushStatus> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   if (!supabaseFor(householdId) || !(await serverKey())) return 'unconfigured';
   if (Notification.permission === 'denied') return 'blocked';
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
-  return sub && Notification.permission === 'granted' ? 'on' : 'off';
+  if (!sub || Notification.permission !== 'granted') return 'off';
+  // Make sure this device's subscription is stored for this household and person (it may have been used for another).
+  const { data } = await supabaseFor(householdId)!
+    .from('push_subscriptions')
+    .select('id')
+    .eq('household_id', householdId)
+    .eq('device_id', deviceId)
+    .eq('endpoint', sub.endpoint)
+    .maybeSingle();
+  return data ? 'on' : 'off';
 }
 
 /** Ask permission (must follow a tap), subscribe, and store the subscription for the household. */

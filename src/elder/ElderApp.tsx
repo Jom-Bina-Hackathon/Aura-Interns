@@ -4,7 +4,7 @@ import { MiraSays, MiraStrip } from '../components/Mira';
 import { RemoteAudio, Video } from '../components/Video';
 import { type CallEngine, type CallState } from '../lib/call';
 import { useCallEngine } from '../lib/useCallEngine';
-import { enablePush, pushStatus, type PushStatus } from '../lib/push';
+import { RingSetup } from '../components/RingSetup';
 import { clock, duration, greeting, longDate } from '../lib/format';
 import { introLine, miraSay, rememberLine, stopSpeaking } from '../lib/mira';
 import { startRingtone } from '../lib/sound';
@@ -18,6 +18,9 @@ import type { CallRecord, Household, Memory, Person } from '../types';
 export function ElderApp({ householdId, onReset }: { householdId: string; onReset?: () => void }) {
   const data = useHousehold(householdId);
   const { engine, call, online } = useCallEngine(householdId, 'elder');
+  useEffect(() => {
+    if (engine && data.household) engine.pushMeta = { householdId, fromName: data.household.elderName, relation: 'is calling you' };
+  }, [engine, data.household, householdId]);
 
   if (data.loading) return <div className="center-card"><p>Loading…</p></div>;
   if (!data.household)
@@ -71,21 +74,21 @@ function Home({
           <div className="rel">{picked.relation}</div>
         </div>
         <MiraSays
-          text={isOnline ? `Would you like to call ${picked.name}?` : `${picked.name} isn't on Anchor right now. You can phone instead.`}
+          text={
+            isOnline
+              ? `Would you like to call ${picked.name}?`
+              : `${picked.name} isn't on Anchor right now. I can send ${picked.name} a notification, and the call will ring when they open it.`
+          }
         />
         <div style={{ display: 'grid', gap: 12, marginTop: 'auto' }}>
-          {isOnline ? (
-            <>
-              <button className="btn btn-primary btn-big" onClick={() => onCall(picked, 'video')}>
-                Video call
-              </button>
-              <button className="btn btn-soft btn-big" onClick={() => onCall(picked, 'voice')}>
-                Voice call
-              </button>
-            </>
-          ) : null}
+          <button className="btn btn-primary btn-big" onClick={() => onCall(picked, 'video')}>
+            {isOnline ? 'Video call' : 'Video call (send a notification)'}
+          </button>
+          <button className="btn btn-soft btn-big" onClick={() => onCall(picked, 'voice')}>
+            {isOnline ? 'Voice call' : 'Voice call (send a notification)'}
+          </button>
           {picked.phone ? (
-            <a className={`btn btn-big ${isOnline ? 'btn-ghost' : 'btn-primary'}`} href={`tel:${picked.phone.replace(/[^+\d]/g, '')}`}>
+            <a className="btn btn-big btn-ghost" href={`tel:${picked.phone.replace(/[^+\d]/g, '')}`}>
               Phone {picked.name}
             </a>
           ) : null}
@@ -116,7 +119,7 @@ function Home({
           It's {longDate(now)}, {clock(now)}.
         </p>
       </div>
-      <RingSetup householdId={household.id} />
+      <RingSetup householdId={household.id} deviceId="elder" title="Let calls ring even when Anchor is closed" />
       <MiraSays compact text={people.length ? 'Tap a photo to call someone.' : 'Your family will add people here.'} />
       <div className="tiles">
         {people.map((p) => (
@@ -174,37 +177,6 @@ function PhoneMenu({ household, onUnlink }: { household: Household; onUnlink: ()
           )}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-/** Offer to let the phone ring when Anchor is closed (Web Push). Needs one tap from the elder or family. */
-function RingSetup({ householdId }: { householdId: string }) {
-  const [status, setStatus] = useState<PushStatus | null>(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    pushStatus(householdId).then(setStatus);
-  }, [householdId]);
-  if (!status || status === 'on' || status === 'unsupported' || status === 'unconfigured') return null;
-  if (status === 'blocked')
-    return <p className="notice">Calls can't ring when Anchor is closed, because notifications are blocked for this site in the phone's settings.</p>;
-  return (
-    <div className="notice" style={{ display: 'grid', gap: 10 }}>
-      <b style={{ fontSize: 19 }}>Let calls ring even when Anchor is closed</b>
-      <button
-        className="btn btn-primary btn-block"
-        onClick={async () => {
-          setErr('');
-          try {
-            setStatus(await enablePush(householdId, 'elder'));
-          } catch (e) {
-            setErr(String((e as Error).message ?? e));
-          }
-        }}
-      >
-        Turn on ringing
-      </button>
-      {err ? <span>{err}</span> : null}
     </div>
   );
 }
