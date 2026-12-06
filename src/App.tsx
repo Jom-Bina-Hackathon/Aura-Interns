@@ -6,6 +6,7 @@ import { ElderApp } from './elder/ElderApp';
 import { FamilyApp } from './family/FamilyApp';
 import { getRole, setRole } from './lib/device';
 import { DEMO_HOUSEHOLD_ID } from './lib/demoData';
+import { removePush } from './lib/push';
 import { ElderSetup, FamilySetup } from './setup/Setup';
 import type { DeviceRole } from './types';
 
@@ -17,7 +18,7 @@ export function App() {
         <Route path="/demo" element={<Demo />} />
         <Route
           path="/family-demo/*"
-          element={<FamilyApp householdId={DEMO_HOUSEHOLD_ID} personId="demo-priya" base="/family-demo" onSignOut={() => (location.href = '/')} />}
+          element={<FamilyApp householdId={DEMO_HOUSEHOLD_ID} personId="demo-priya" base="/family-demo" onSignOut={() => void (location.href = '/')} />}
         />
         <Route path="/elder-demo" element={<ElderApp householdId={DEMO_HOUSEHOLD_ID} />} />
         <Route path="/phone" element={<ElderRoute />} />
@@ -43,7 +44,15 @@ function ElderRoute() {
   const [role, setR] = useRole();
   useWakeLock(role?.kind === 'elder');
   if (role?.kind !== 'elder') return <ElderSetup onDone={setR} />;
-  return <ElderApp householdId={role.householdId} onReset={() => setR(null)} />;
+  return (
+    <ElderApp
+      householdId={role.householdId}
+      onReset={async () => {
+        await removePush(role.householdId);
+        setR(null);
+      }}
+    />
+  );
 }
 
 function FamilyRoute() {
@@ -58,7 +67,16 @@ function FamilyRoute() {
         }}
       />
     );
-  return <FamilyApp householdId={role.householdId} personId={role.personId} onSignOut={() => setR(null)} />;
+  return (
+    <FamilyApp
+      householdId={role.householdId}
+      personId={role.personId}
+      onSignOut={async () => {
+        await removePush(role.householdId);
+        setR(null);
+      }}
+    />
+  );
 }
 
 /** Keep the elder's screen awake so calls can ring through while the app is open. */

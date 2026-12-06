@@ -62,3 +62,17 @@ export function notifyCall(p: { householdId: string; to: string; fromName: strin
   if (p.householdId === DEMO_HOUSEHOLD_ID) return;
   fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).catch(() => {});
 }
+
+/** When a phone is unlinked or switched, forget it for that family so the old family can no longer notify it. */
+export async function removePush(householdId: string) {
+  try {
+    const sb = supabaseFor(householdId);
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sb || !sub) return;
+    await sb.from('push_subscriptions').delete().eq('household_id', householdId).eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+  } catch {
+    /* best effort */
+  }
+}

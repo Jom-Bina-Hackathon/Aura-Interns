@@ -15,7 +15,7 @@ import { summariseCall } from '../lib/ai';
 import type { CallRecord, Household, Memory, Person } from '../types';
 
 /** The elder's phone: home with big photo tiles, and the call screens. */
-export function ElderApp({ householdId, onReset }: { householdId: string; onReset?: () => void }) {
+export function ElderApp({ householdId, onReset }: { householdId: string; onReset?: () => void | Promise<void> }) {
   const data = useHousehold(householdId);
   const { engine, call, online } = useCallEngine(householdId, 'elder');
   useEffect(() => {
@@ -55,7 +55,7 @@ function Home({
   online: Set<string>;
   onCall: (p: Person, kind: 'voice' | 'video') => void;
   /** Present only on a real linked phone: lets family link it to a different family. */
-  onUnlink?: () => void;
+  onUnlink?: () => void | Promise<void>;
 }) {
   const [now, setNow] = useState(new Date());
   const [picked, setPicked] = useState<Person | null>(null);

@@ -26,7 +26,7 @@ export function FamilyApp({
 }: {
   householdId: string;
   personId: string;
-  onSignOut: () => void;
+  onSignOut: () => void | Promise<void>;
   base?: string;
 }) {
   const data = useHousehold(householdId);
