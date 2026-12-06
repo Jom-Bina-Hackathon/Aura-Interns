@@ -1144,3 +1144,9 @@ p {
     animation: none !important;
   }
 }
+
+.side a.nav.home-link {
+  border: 2px solid var(--line);
+  font-weight: 700;
+  margin-bottom: 8px;
+}

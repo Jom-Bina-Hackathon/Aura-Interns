@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { Face } from '../components/Face';
 import { MiraSays, MiraStrip, type MiraStripMode } from '../components/Mira';
 import { Switch } from '../components/Switch';
@@ -56,6 +56,9 @@ export function FamilyApp({
         <a className="brand" href="/">
           <img src="/icons/icon.svg" alt="" /> Anchor
         </a>
+        <Link className="nav home-link" to="/">
+          ← Go to home
+        </Link>
         <NavLink className={({ isActive }) => `nav ${isActive ? 'active' : ''}`} to={`${base}/people`}>
           People
         </NavLink>
