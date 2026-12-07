@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, type CallRecord, type Household, type Memory, type Pe
  */
 export const DEMO_HOUSEHOLD_ID = 'DEMO-0000';
 /** Bump when the demo people change, so browsers that stored an older demo get the new one. */
-export const DEMO_VERSION = 3;
+export const DEMO_VERSION = 4;
 /** The family member the family-side demo is signed in as. */
 export const DEMO_CALLER_ID = 'demo-ram';
 
@@ -25,10 +25,10 @@ export function demoSeed(): { household: Household; people: Person[]; memories: 
       name: 'Ram',
       relation: 'your grandson',
       phone: '+60 12-000 0001',
-      about: 'Studies at university in Malaysia. Finishes next year.',
+      about: 'Studies at Monash University in Malaysia. Finishes next year, visits in mid-February.',
       talkingPoints: [
         'His exams have just finished',
-        'Ram studies in Malaysia and finishes university next year',
+        'Ram studies at Monash University in Malaysia and finishes next year',
         'Ask him what he ate today',
       ],
       color: '#0E5A55',
@@ -127,18 +127,17 @@ export interface DemoLine {
 }
 
 export const DEMO_SCRIPT: DemoLine[] = [
-  { who: 'caller', text: "Hi Ajju! It's Ram. Did you have your tea?", pause: 900 },
+  { who: 'caller', text: 'Hare Krishna, Ajju! Did you finish eating dinner?', pause: 900 },
   { who: 'elder', text: 'Yes, yes, just now. How are your exams?', pause: 800 },
-  { who: 'caller', text: 'All done, Ajju. Only one more year and I finish.', pause: 900 },
+  { who: 'caller', text: "All done! One more year left, then I'll graduate.", pause: 900 },
   { who: 'elder', text: 'One more year. And you are studying in... where is it now? I forget.', pause: 600, stuck: true },
-  { who: 'elder', text: 'Malaysia! Very good. Then you come home to Mumbai?', pause: 800 },
-  { who: 'caller', text: "Yes Ajju, straight home. I'll call you again on Sunday.", pause: 900 },
-  { who: 'elder', text: 'Okay beta. Eat properly. Bye.', pause: 800 },
+  { who: 'elder', text: 'Oh yes, Malaysia! So when will you come back home?', pause: 800 },
+  { who: 'caller', text: "I'll visit you in the middle of February.", pause: 900 },
 ];
 
 /** What Mira says and keeps after the demo call when ILMU is not reachable. */
 export const DEMO_FALLBACK_SUMMARY = {
-  summary: 'Ram called. His exams are done, he finishes university in Malaysia next year, and he will call again on Sunday.',
-  memory: 'Ram told you he finishes university next year and is coming home to Mumbai.',
-  nextPoints: ['Ask Ram about his Sunday', 'His plans after university'],
+  summary: 'Ram called. His exams are done, he graduates from university in Malaysia next year, and he will visit in mid-February.',
+  memory: 'Ram told you he finishes university next year and is coming home to Mumbai in mid-February.',
+  nextPoints: ['Ask Ram about his February visit', 'His plans after university'],
 };
