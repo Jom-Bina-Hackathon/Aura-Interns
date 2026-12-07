@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { Face } from '../components/Face';
 import { RingSetup } from '../components/RingSetup';
+import { AccountMenu } from '../components/AccountMenu';
 import { MiraSays, MiraStrip, type MiraStripMode } from '../components/Mira';
 import { Switch } from '../components/Switch';
 import { RemoteAudio, Video } from '../components/Video';
@@ -57,7 +58,7 @@ export function FamilyApp({
         <a className="brand" href="/">
           <img src="/icons/icon.svg" alt="" /> Anchor
         </a>
-        <Link className="nav home-link" to="/">
+        <Link className="nav home-link" to="/?home">
           ← Go to home
         </Link>
         <NavLink className={({ isActive }) => `nav ${isActive ? 'active' : ''}`} to={`${base}/people`}>
@@ -69,11 +70,6 @@ export function FamilyApp({
         <NavLink className={({ isActive }) => `nav ${isActive ? 'active' : ''}`} to={`${base}/settings`}>
           Mira and settings
         </NavLink>
-        <div className="who-am-i">
-          <button className="btn btn-ghost" style={{ minHeight: 36, fontSize: 14, marginTop: 8 }} onClick={onSignOut}>
-            Not {me?.name ?? 'you'}? Switch
-          </button>
-        </div>
       </nav>
       <main className="main">
         <div className="head-row identity-row" style={{ marginBottom: 12 }}>
@@ -89,6 +85,7 @@ export function FamilyApp({
                 {h.elderName}'s family · code <span className="mono">{h.id}</span>
               </div>
             </div>
+            <AccountMenu who={me?.name ?? 'Family member'} detail={`${h.elderName}'s family · code ${h.id}`} onSignOut={onSignOut} />
           </div>
           <div className="row-actions">
             <span className="status-line" style={{ alignSelf: 'center', fontSize: 15 }}>

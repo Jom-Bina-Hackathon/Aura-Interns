@@ -5,6 +5,7 @@ import { RemoteAudio, Video } from '../components/Video';
 import { type CallEngine, type CallState } from '../lib/call';
 import { useCallEngine } from '../lib/useCallEngine';
 import { RingSetup } from '../components/RingSetup';
+import { AccountMenu } from '../components/AccountMenu';
 import { clock, duration, greeting, longDate } from '../lib/format';
 import { introLine, miraSay, rememberLine, stopSpeaking } from '../lib/mira';
 import { startRingtone } from '../lib/sound';
@@ -54,7 +55,7 @@ function Home({
   people: Person[];
   online: Set<string>;
   onCall: (p: Person, kind: 'voice' | 'video') => void;
-  /** Present only on a real linked phone: lets family link it to a different family. */
+  /** Present only on a real signed-in phone: signs it out. */
   onUnlink?: () => void | Promise<void>;
 }) {
   const [now, setNow] = useState(new Date());
@@ -109,7 +110,9 @@ function Home({
             This is <b>{household.elderName}'s</b> phone
           </span>
         </div>
-        {onUnlink ? <PhoneMenu household={household} onUnlink={onUnlink} /> : null}
+        {onUnlink ? (
+          <AccountMenu who={`${household.elderName}'s phone`} detail={`Family code ${household.id}`} onSignOut={onUnlink} />
+        ) : null}
       </div>
       <div className="greet">
         <h1>
@@ -133,50 +136,6 @@ function Home({
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** Three dots, for family: shows which family this phone is linked to and lets them link it to another. */
-function PhoneMenu({ household, onUnlink }: { household: Household; onUnlink: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [sure, setSure] = useState(false);
-  return (
-    <div className="phone-menu">
-      <button className="dots-btn" aria-label="Settings for family" aria-expanded={open} onClick={() => (setOpen(!open), setSure(false))}>
-        <span />
-        <span />
-        <span />
-      </button>
-      {open ? (
-        <div className="menu-pop" role="menu">
-          <div className="menu-info">
-            Linked to {household.elderName}'s family
-            <br />
-            <span className="mono">{household.id}</span>
-          </div>
-          {sure ? (
-            <>
-              <p style={{ fontSize: 15 }}>This phone will stop getting calls from this family. Link it to a different family?</p>
-              <button className="btn btn-danger btn-block" onClick={onUnlink}>
-                Yes, link to another family
-              </button>
-              <button className="btn btn-ghost btn-block" onClick={() => setSure(false)}>
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <button className="btn btn-soft btn-block" onClick={() => setSure(true)}>
-                Link to another family
-              </button>
-              <button className="btn btn-ghost btn-block" onClick={() => setOpen(false)}>
-                Close
-              </button>
-            </>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

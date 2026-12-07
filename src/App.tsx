@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { MiraFace } from './components/Mira';
 import { Demo } from './demo/Demo';
 import { ElderApp } from './elder/ElderApp';
@@ -33,7 +33,10 @@ function useRole() {
   const [role, set] = useState<DeviceRole | null>(getRole());
   return [
     role,
-    (r: DeviceRole | null) => {
+    async (r: DeviceRole | null) => {
+      const old = getRole();
+      if (old && (!r || r.householdId !== old.householdId || r.kind !== old.kind || (r.kind === 'family' && old.kind === 'family' && r.personId !== old.personId)))
+        await removePush(old.householdId);
       setRole(r);
       set(r);
     },
@@ -42,14 +45,15 @@ function useRole() {
 
 function ElderRoute() {
   const [role, setR] = useRole();
+  const nav = useNavigate();
   useWakeLock(role?.kind === 'elder');
   if (role?.kind !== 'elder') return <ElderSetup onDone={setR} />;
   return (
     <ElderApp
       householdId={role.householdId}
       onReset={async () => {
-        await removePush(role.householdId);
-        setR(null);
+        await setR(null);
+        nav('/?home');
       }}
     />
   );
@@ -72,8 +76,8 @@ function FamilyRoute() {
       householdId={role.householdId}
       personId={role.personId}
       onSignOut={async () => {
-        await removePush(role.householdId);
-        setR(null);
+        await setR(null);
+        nav('/?home');
       }}
     />
   );
@@ -101,11 +105,14 @@ function useWakeLock(on: boolean) {
 
 function Landing() {
   const role = getRole();
+  const { search } = useLocation();
+  // Stay signed in: opening the site goes straight to your own screen. "Go to home" and sign-out use /?home.
+  if (role && !search.includes('home')) return <Navigate to={role.kind === 'elder' ? '/phone' : '/family/people'} replace />;
   return (
     <div className="landing">
       <div className="hero">
         <div>
-          <a className="brand" href="/" style={{ marginBottom: 28 }}>
+          <a className="brand" href="/?home" style={{ marginBottom: 28 }}>
             <img src="/icons/icon.svg" alt="" /> Anchor
           </a>
           <h1>Every call starts with knowing who it is.</h1>
