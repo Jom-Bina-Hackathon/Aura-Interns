@@ -95,8 +95,8 @@ export async function transcribe(audio: Blob, language: string, prompt?: string)
 }
 
 /** Mira's voice from ILMU TTS, cached by text so repeated lines are free. */
-export async function ttsAudio(text: string, language: string, timeoutMs = 6000): Promise<Blob | null> {
-  const key = `/tts-cache/${language}/${encodeURIComponent(text)}`;
+export async function ttsAudio(text: string, language: string, timeoutMs = 6000, voice?: string): Promise<Blob | null> {
+  const key = `/tts-cache/${language}/${voice ? voice + '/' : ''}${encodeURIComponent(text)}`;
   let cache: Cache | null = null;
   try {
     cache = await caches.open('anchor-tts');
@@ -111,7 +111,7 @@ export async function ttsAudio(text: string, language: string, timeoutMs = 6000)
     const r = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, language }),
+      body: JSON.stringify({ text, language, voice }),
       signal: ctl.signal,
     });
     if (!r.ok) return null;

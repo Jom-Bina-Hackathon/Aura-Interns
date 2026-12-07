@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Face } from '../components/Face';
 import { MiraSays, MiraStrip } from '../components/Mira';
-import { summariseCall } from '../lib/ai';
+import { aiHealth, summariseCall, ttsAudio } from '../lib/ai';
 import { DEMO_CALLER_ID, DEMO_FALLBACK_SUMMARY, DEMO_HOUSEHOLD_ID, DEMO_SCRIPT } from '../lib/demoData';
 import { clock, duration, greeting, longDate } from '../lib/format';
 import { introLine, miraSay, rememberLine, speakBrowser, stopSpeaking } from '../lib/mira';
@@ -13,6 +13,41 @@ import { useMira } from '../lib/useMira';
 import type { Person } from '../types';
 
 type Phase = 'home' | 'incoming' | 'active' | 'ended';
+
+/** ILMU voices for the two people in the demo call (Mira keeps her own). */
+const DEMO_VOICES = { caller: 'voice_2', elder: 'voice_3' } as const;
+let lineAudio: HTMLAudioElement | null = null;
+
+function stopLine() {
+  lineAudio?.pause();
+  lineAudio = null;
+}
+
+/** Fetch every scripted line's ILMU audio ahead of time, so the call has no gaps. */
+function prefetchLines() {
+  void aiHealth().then(({ ilmu }) => {
+    if (!ilmu) return;
+    for (const l of DEMO_SCRIPT) void ttsAudio(l.text, 'en', 15000, DEMO_VOICES[l.who]);
+  });
+}
+
+/** Say one scripted line in a natural ILMU voice, or the browser's voice if ILMU is not there. */
+async function speakLine(text: string, who: 'caller' | 'elder') {
+  const { ilmu } = await aiHealth();
+  const blob = ilmu ? await ttsAudio(text, 'en', 8000, DEMO_VOICES[who]) : null;
+  if (blob) {
+    const a = new Audio(URL.createObjectURL(blob));
+    lineAudio = a;
+    const ok = await new Promise<boolean>((resolve) => {
+      a.onended = () => resolve(true);
+      a.onerror = () => resolve(false);
+      a.play().catch(() => resolve(false));
+    });
+    if (ok) return;
+  }
+  const v = voices();
+  await speakBrowser(text, 'en', who === 'caller' ? { voice: v.caller, pitch: 1, rate: 1 } : { voice: v.elder, pitch: 0.9, rate: 0.85 });
+}
 
 function voices() {
   const all = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')) : [];
@@ -117,6 +152,7 @@ function DemoCall({
       clearInterval(id);
       cancelled.current = true;
       stopSpeaking();
+      stopLine();
     };
   }, []);
 
@@ -124,6 +160,7 @@ function DemoCall({
   useEffect(() => {
     if (phase !== 'incoming') return;
     const stop = startRingtone();
+    prefetchLines();
     let off = false;
     (async () => {
       const intro = introLine(person);
@@ -149,7 +186,6 @@ function DemoCall({
     if (phase !== 'active') return;
     let off = false;
     (async () => {
-      const v = voices();
       mira.setBubble(`It's ${person.name}. You could ask about: ${person.talkingPoints[0]}.`);
       await new Promise((r) => setTimeout(r, 1500));
       for (const l of DEMO_SCRIPT) {
@@ -159,7 +195,7 @@ function DemoCall({
         if (l.who === 'caller') miraRef.current.heardCaller({ who: 'caller', text: l.text, at: Date.now() });
         else miraRef.current.addLine({ who: 'elder', text: l.text, at: Date.now() });
         if (l.who === 'caller') setCallerTalking(true);
-        await speakBrowser(l.text, 'en', l.who === 'caller' ? { voice: v.caller, pitch: 1, rate: 1 } : { voice: v.elder, pitch: 0.9, rate: 0.85 });
+        await speakLine(l.text, l.who);
         setCallerTalking(false);
         await new Promise((r) => setTimeout(r, l.pause));
         if (l.stuck) {
@@ -176,6 +212,7 @@ function DemoCall({
     return () => {
       off = true;
       stopSpeaking();
+      stopLine();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);

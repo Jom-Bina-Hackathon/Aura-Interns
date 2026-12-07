@@ -112,5 +112,5 @@ npm run dev            # http://localhost:5173 (the /api functions run inside Vi
 - Google public STUN servers for WebRTC.
 - Mira's face, the app icon and the ringtone are original to this project.
 - The demo is Ram and his grandfather Ajju, shown with their agreement. The other
-  demo people (Asha, Mr Joshi, Dr Mehta) are placeholders, and voices in `/demo`
-  are the browser's built-in voices.
+  demo people (Asha, Mr Joshi, Dr Mehta) are placeholders. In `/demo`, Ram and Ajju's
+  lines are spoken with ILMU's voices (the browser's voices if ILMU is off).

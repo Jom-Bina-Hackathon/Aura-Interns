@@ -4,7 +4,9 @@ import { ILMU_BASE, ILMU_KEY, TTS_MODEL, TTS_VOICE, guard } from './_ilmu.js';
 /** Mira's voice (ILMU TTS). Short lines only. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!guard(req, res)) return;
-  const { text, language } = (req.body ?? {}) as { text?: string; language?: string };
+  const { text, language, voice } = (req.body ?? {}) as { text?: string; language?: string; voice?: string };
+  // Mira uses the default voice; the demo call can ask for one of ILMU's other voices.
+  const useVoice = typeof voice === 'string' && /^voice_[1-9]$/.test(voice) ? voice : TTS_VOICE;
   if (!text || typeof text !== 'string' || text.length > 400) return res.status(400).json({ error: 'text 1-400 chars' });
   try {
     const r = await fetch(`${ILMU_BASE}/audio/speech`, {
@@ -12,7 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       headers: { Authorization: `Bearer ${ILMU_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: TTS_MODEL,
-        voice: TTS_VOICE,
+        voice: useVoice,
         input: text,
         response_format: 'mp3',
         speed: 0.9,
