@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, type CallRecord, type Household, type Memory, type Pe
  */
 export const DEMO_HOUSEHOLD_ID = 'DEMO-0000';
 /** Bump when the demo people change, so browsers that stored an older demo get the new one. */
-export const DEMO_VERSION = 2;
+export const DEMO_VERSION = 3;
 /** The family member the family-side demo is signed in as. */
 export const DEMO_CALLER_ID = 'demo-ram';
 
@@ -68,7 +68,7 @@ export function demoSeed(): { household: Household; people: Person[]; memories: 
       sort: 3,
     },
   ];
-  const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+  const ago = (days: number, minutes = 0) => new Date(Date.now() - days * 86400000 + minutes * 60000).toISOString();
   const memories: Memory[] = [
     {
       id: 'demo-m1',
@@ -93,7 +93,7 @@ export function demoSeed(): { household: Household; people: Person[]; memories: 
       direction: 'incoming',
       kind: 'video',
       startedAt: ago(5),
-      endedAt: ago(5),
+      endedAt: ago(5, 6),
       answered: true,
       transcript: [],
       summary: 'Ram called from Malaysia. His exams start this week, and Ajju wished him luck.',
@@ -106,7 +106,7 @@ export function demoSeed(): { household: Household; people: Person[]; memories: 
       direction: 'outgoing',
       kind: 'voice',
       startedAt: ago(2),
-      endedAt: ago(2),
+      endedAt: ago(2, 4),
       answered: true,
       transcript: [],
       summary: 'Asha is visiting on Saturday and bringing sweets.',

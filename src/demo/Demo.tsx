@@ -16,8 +16,22 @@ type Phase = 'home' | 'incoming' | 'active' | 'ended';
 
 function voices() {
   const all = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')) : [];
-  const male = all.filter((v) => /male|david|daniel|alex|fred|george|ryan|guy|thomas|mark/i.test(v.name) && !/female/i.test(v.name));
-  return { caller: male[1] ?? male[0] ?? all[1] ?? all[0], elder: male[0] ?? all[2] ?? all[0] };
+  // First name in each list that this device has wins. Ajju gets an Indian English voice where there is one.
+  const pick = (names: RegExp[]) => {
+    for (const n of names) {
+      const v = all.find((x) => n.test(x.name));
+      if (v) return v;
+    }
+    return undefined;
+  };
+  const male = all.filter((v) => /male|david|daniel|alex|george|ryan|guy|thomas|mark|rishi|ravi|prabhat/i.test(v.name) && !/female/i.test(v.name));
+  const elder = pick([/^rishi/i, /ravi/i, /prabhat/i, /en-IN.*male/i, /^grandpa \(english \(united kingdom/i, /^grandpa/i, /^daniel/i]) ?? male[0] ?? all[0];
+  const caller =
+    pick([/^daniel/i, /^reed \(english \(united kingdom/i, /google uk english male/i, /^eddy \(english \(united kingdom/i, /^aaron/i]) ??
+    male.find((v) => v !== elder) ??
+    all.find((v) => v !== elder) ??
+    elder;
+  return { caller, elder };
 }
 
 /**
@@ -145,7 +159,7 @@ function DemoCall({
         if (l.who === 'caller') miraRef.current.heardCaller({ who: 'caller', text: l.text, at: Date.now() });
         else miraRef.current.addLine({ who: 'elder', text: l.text, at: Date.now() });
         if (l.who === 'caller') setCallerTalking(true);
-        await speakBrowser(l.text, 'en', l.who === 'caller' ? { voice: v.caller, pitch: 1.15, rate: 1 } : { voice: v.elder, pitch: 0.8, rate: 0.85 });
+        await speakBrowser(l.text, 'en', l.who === 'caller' ? { voice: v.caller, pitch: 1, rate: 1 } : { voice: v.elder, pitch: 0.9, rate: 0.85 });
         setCallerTalking(false);
         await new Promise((r) => setTimeout(r, l.pause));
         if (l.stuck) {

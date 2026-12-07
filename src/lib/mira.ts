@@ -42,6 +42,24 @@ export function stopSpeaking() {
  * Mira speaks. Uses ILMU's Malaysian voice when the server has a key (cached,
  * so a caller's intro is only paid for once), else the browser's voice.
  */
+let tapWaiting: { text: string; lang: string } | null = null;
+
+/** Remember the last line Mira could not say, and say it on the next tap or key press. */
+function sayOnNextTap(text: string, lang: string) {
+  const first = !tapWaiting;
+  tapWaiting = { text, lang };
+  if (!first) return;
+  const go = () => {
+    window.removeEventListener('pointerdown', go, true);
+    window.removeEventListener('keydown', go, true);
+    const w = tapWaiting;
+    tapWaiting = null;
+    if (w) void miraSay(w.text, w.lang);
+  };
+  window.addEventListener('pointerdown', go, true);
+  window.addEventListener('keydown', go, true);
+}
+
 export async function miraSay(
   text: string,
   lang = 'en',
@@ -64,10 +82,18 @@ export async function miraSay(
       a.volume = hooks.volume ?? 1;
       currentAudio = a;
       await new Promise<void>((resolve) => {
-        a.onplaying = start;
+        a.onplaying = () => {
+          tapWaiting = null; // sound works now: nothing old to catch up on
+          start();
+        };
         a.onended = () => resolve();
         a.onerror = () => resolve();
-        a.play().catch(() => resolve());
+        a.play().catch((e: unknown) => {
+          // The browser blocks sound until the person has touched the page:
+          // say it on their next tap instead of staying silent.
+          if ((e as { name?: string })?.name === 'NotAllowedError') sayOnNextTap(text, lang);
+          resolve();
+        });
       });
     } else {
       start();
