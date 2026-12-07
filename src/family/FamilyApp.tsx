@@ -467,7 +467,7 @@ function FamilyCall({ engine, call, household, me }: { engine: CallEngine; call:
     if (call.phase !== 'incoming') return;
     return startRingtone();
   }, [call.phase]);
-  const elder = { name: household.elderName, color: '#16191D' };
+  const elder = { name: household.elderName, color: '#16191D', photo: household.elderPhoto };
 
   if (call.phase === 'ended')
     return (

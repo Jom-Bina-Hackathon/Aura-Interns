@@ -19,6 +19,8 @@ export interface Person {
 export interface Household {
   id: string;
   elderName: string;
+  /** Optional photo of the elder, shown to family during calls. */
+  elderPhoto?: string;
   settings: HouseholdSettings;
 }
 
