@@ -1,74 +1,71 @@
 import { DEFAULT_SETTINGS, type CallRecord, type Household, type Memory, type Person } from '../types';
 
-/** Fake people only. No real personal data ships with the app. */
+/**
+ * The demo is Ram calling his grandfather, Ajju, with their agreement. Ram
+ * studies in Malaysia and Ajju lives in Mumbai. The other people on Ajju's
+ * phone are placeholders. Photos are initials only.
+ */
 export const DEMO_HOUSEHOLD_ID = 'DEMO-0000';
+/** Bump when the demo people change, so browsers that stored an older demo get the new one. */
+export const DEMO_VERSION = 2;
+/** The family member the family-side demo is signed in as. */
+export const DEMO_CALLER_ID = 'demo-ram';
 
 export function demoSeed(): { household: Household; people: Person[]; memories: Memory[]; calls: CallRecord[] } {
   const h = DEMO_HOUSEHOLD_ID;
   const household: Household = {
     id: h,
-    elderName: 'Raj',
+    elderName: 'Ajju',
     settings: { ...DEFAULT_SETTINGS, elderConsent: true },
   };
   const people: Person[] = [
     {
-      id: 'demo-priya',
+      id: 'demo-ram',
       householdId: h,
-      name: 'Priya',
-      relation: 'your daughter',
+      name: 'Ram',
+      relation: 'your grandson',
       phone: '+60 12-000 0001',
-      about: 'Lives in Penang with her husband Kumar. Works as a nurse.',
+      about: 'Studies at university in Malaysia. Finishes next year.',
       talkingPoints: [
-        'Her trip to Cameron Highlands last weekend',
-        'Your grandson Arjun finished his exams',
-        'She is visiting you on Sunday',
+        'His exams have just finished',
+        'Ram studies in Malaysia and finishes university next year',
+        'Ask him what he ate today',
       ],
       color: '#0E5A55',
       sort: 0,
     },
     {
-      id: 'demo-arjun',
+      id: 'demo-asha',
       householdId: h,
-      name: 'Arjun',
-      relation: 'your grandson',
-      phone: '+60 12-000 0002',
-      about: "Priya's son. 17 years old. Plays badminton.",
-      talkingPoints: ['He just finished his SPM exams', 'His badminton tournament next month'],
+      name: 'Asha',
+      relation: 'your daughter',
+      phone: '+91 98000 00002',
+      about: 'Lives in Pune. Visits you most weekends.',
+      talkingPoints: ['Her visit this weekend', 'The garden at her new flat'],
       color: '#7A4B12',
       sort: 1,
     },
     {
-      id: 'demo-ravi',
+      id: 'demo-joshi',
       householdId: h,
-      name: 'Ravi',
-      relation: 'your son',
-      phone: '+60 12-000 0003',
-      about: 'Lives in Kuala Lumpur. Engineer. Has a dog called Milo.',
-      talkingPoints: ['His dog Milo', 'The new house he is moving to'],
+      name: 'Mr Joshi',
+      relation: 'your neighbour',
+      phone: '+91 98000 00003',
+      about: 'Lives next door. You walk together in the evening.',
+      talkingPoints: ['Your evening walk', 'The cricket match on TV'],
       color: '#3D4E8A',
       sort: 2,
     },
     {
-      id: 'demo-tan',
+      id: 'demo-mehta',
       householdId: h,
-      name: 'Mrs Tan',
-      relation: 'your neighbour',
-      phone: '+60 12-000 0004',
-      about: 'Lives next door. Brings you kuih on Fridays.',
-      talkingPoints: ['Her garden and the chilli plants', 'The kuih she brought on Friday'],
+      name: 'Dr Mehta',
+      relation: 'your doctor',
+      phone: '+91 98000 00004',
+      about: 'Your doctor at the clinic. You see her every month.',
+      talkingPoints: ['How you are sleeping', 'Your next check-up on the 15th'],
       color: '#8A3D5C',
       sort: 3,
-    },
-    {
-      id: 'demo-lim',
-      householdId: h,
-      name: 'Dr Lim',
-      relation: 'your doctor',
-      phone: '+60 12-000 0005',
-      about: 'Your doctor at the klinik. You see him every month.',
-      talkingPoints: ['How you are sleeping', 'Your next check-up on the 15th'],
-      color: '#4E5A2E',
-      sort: 4,
     },
   ];
   const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
@@ -76,67 +73,72 @@ export function demoSeed(): { household: Household; people: Person[]; memories: 
     {
       id: 'demo-m1',
       householdId: h,
-      personId: 'demo-priya',
-      text: 'Priya told you she was going to Cameron Highlands for the weekend with Kumar.',
-      createdAt: ago(6),
+      personId: 'demo-ram',
+      text: 'Ram told you his exams were starting.',
+      createdAt: ago(5),
     },
     {
       id: 'demo-m2',
       householdId: h,
-      personId: 'demo-arjun',
-      text: 'Arjun said his last SPM paper was Chemistry and he felt it went well.',
-      createdAt: ago(3),
+      personId: 'demo-asha',
+      text: 'Asha said she would bring your favourite sweets on Saturday.',
+      createdAt: ago(2),
     },
   ];
   const calls: CallRecord[] = [
     {
       id: 'demo-c1',
       householdId: h,
-      personId: 'demo-priya',
+      personId: 'demo-ram',
       direction: 'incoming',
       kind: 'video',
-      startedAt: ago(6),
-      endedAt: ago(6),
+      startedAt: ago(5),
+      endedAt: ago(5),
       answered: true,
       transcript: [],
-      summary: 'Priya said she is going to Cameron Highlands with Kumar this weekend.',
+      summary: 'Ram called from Malaysia. His exams start this week, and Ajju wished him luck.',
       helps: 1,
     },
     {
       id: 'demo-c2',
       householdId: h,
-      personId: 'demo-arjun',
+      personId: 'demo-asha',
       direction: 'outgoing',
       kind: 'voice',
-      startedAt: ago(3),
-      endedAt: ago(3),
+      startedAt: ago(2),
+      endedAt: ago(2),
       answered: true,
       transcript: [],
-      summary: 'Arjun finished his last SPM paper (Chemistry) and felt it went well.',
+      summary: 'Asha is visiting on Saturday and bringing sweets.',
       helps: 0,
     },
   ];
   return { household, people, memories, calls };
 }
 
-/** Scripted lines the demo caller says, with pauses where Mira may need to help. */
+/** Scripted lines for the demo call, with the moment where Ajju gets stuck. */
 export interface DemoLine {
   who: 'caller' | 'elder';
   text: string;
-  /** Pause after this line, in ms. A long pause after a question is where Mira steps in. */
+  /** Pause after this line, in ms. */
   pause: number;
-  /** Mira helps after this line (simulates the elder getting stuck). */
+  /** Mira helps after this line (the elder is reaching for something). */
   stuck?: boolean;
 }
 
 export const DEMO_SCRIPT: DemoLine[] = [
-  { who: 'caller', text: 'Hi Appa! It is me, Priya. How are you today?', pause: 1200 },
-  { who: 'elder', text: "Oh, hello! I'm fine, I'm fine.", pause: 900 },
-  { who: 'caller', text: 'Did you hear the good news about Arjun?', pause: 600, stuck: true },
-  { who: 'elder', text: 'Arjun finished his exams! Very good, very good.', pause: 900 },
-  { who: 'caller', text: 'Yes! He was so happy. And remember where I went last weekend?', pause: 600, stuck: true },
-  { who: 'elder', text: 'Cameron Highlands, with Kumar. Was it cold?', pause: 900 },
-  { who: 'caller', text: 'So cold! I bought you strawberries. I will bring them on Sunday.', pause: 1200 },
-  { who: 'elder', text: 'Sunday. I will wait for you.', pause: 900 },
-  { who: 'caller', text: 'Okay Appa, take care. Love you. Bye bye!', pause: 800 },
+  { who: 'caller', text: "Hi Ajju! It's Ram. Did you have your tea?", pause: 900 },
+  { who: 'elder', text: 'Yes, yes, just now. How are your exams?', pause: 800 },
+  { who: 'caller', text: 'All done, Ajju. Only one more year and I finish.', pause: 900 },
+  { who: 'elder', text: 'One more year. And you are studying in... where is it now? I forget.', pause: 600, stuck: true },
+  { who: 'elder', text: 'Malaysia! Very good. Then you come home to Mumbai?', pause: 800 },
+  { who: 'caller', text: "Yes Ajju, straight home. I'll call you again on Sunday.", pause: 900 },
+  { who: 'elder', text: 'Okay beta. Eat properly. Bye.', pause: 800 },
 ];
+
+/** What Mira says and keeps after the demo call when ILMU is not reachable. */
+export const DEMO_FALLBACK_SUMMARY = {
+  summary: 'Ram called. His exams are done, he finishes university in Malaysia next year, and he will call again on Sunday.',
+  memory: 'Ram told you he finishes university next year and is coming home to Mumbai.',
+  nextPoints: ['Ask Ram about his Sunday', 'His plans after university'],
+};

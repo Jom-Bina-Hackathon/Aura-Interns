@@ -81,7 +81,7 @@ export function MiraStrip({
   text?: string;
   tip?: string;
   onAsk?: () => void;
-  /** Set on the caller's screen: "Mira is speaking to Raj". */
+  /** Set on the caller's screen: "Mira is speaking to Ajju". */
   forName?: string;
 }) {
   const label = forName && mode === 'speaking' ? `Mira is speaking to ${forName}` : MODE_LABEL[mode];

@@ -7,7 +7,7 @@ export interface Person {
   phone?: string;
   /** Small JPEG data URL (about 256px), or empty for an initials tile. */
   photo?: string;
-  /** One or two lines Mira can use: "Lives in Penang. Works as a nurse." */
+  /** One or two lines Mira can use: "Studies in Malaysia. Finishes next year." */
   about?: string;
   /** Things to talk about, written by the family. */
   talkingPoints: string[];

@@ -5,7 +5,7 @@ import { Demo } from './demo/Demo';
 import { ElderApp } from './elder/ElderApp';
 import { FamilyApp } from './family/FamilyApp';
 import { getRole, setRole } from './lib/device';
-import { DEMO_HOUSEHOLD_ID } from './lib/demoData';
+import { DEMO_CALLER_ID, DEMO_HOUSEHOLD_ID } from './lib/demoData';
 import { removePush } from './lib/push';
 import { ElderSetup, FamilySetup } from './setup/Setup';
 import type { DeviceRole } from './types';
@@ -18,7 +18,7 @@ export function App() {
         <Route path="/demo" element={<Demo />} />
         <Route
           path="/family-demo/*"
-          element={<FamilyApp householdId={DEMO_HOUSEHOLD_ID} personId="demo-priya" base="/family-demo" onSignOut={() => void (location.href = '/')} />}
+          element={<FamilyApp householdId={DEMO_HOUSEHOLD_ID} personId={DEMO_CALLER_ID} base="/family-demo" onSignOut={() => void (location.href = '/')} />}
         />
         <Route path="/elder-demo" element={<ElderApp householdId={DEMO_HOUSEHOLD_ID} />} />
         <Route path="/phone" element={<ElderRoute />} />
@@ -129,7 +129,7 @@ function Landing() {
       <div className="choices">
         <Link className="choice feature" to="/demo">
           <b>Try the demo</b>
-          <span>See a call from Priya to her dad, with Mira helping. No setup, just turn your sound on.</span>
+          <span>See Ram call his grandfather Ajju, with Mira helping. No setup, just turn your sound on.</span>
         </Link>
         <Link className="choice" to="/phone">
           <b>This is my loved one's phone</b>
@@ -147,7 +147,7 @@ function Landing() {
         </div>
         <div>
           <h3>2. Mira says who's calling</h3>
-          <p>Big photo, big name, and Mira's voice: “Priya, your daughter, is calling.” No reading needed.</p>
+          <p>Big photo, big name, and Mira's voice: “Ram, your grandson, is calling.” No reading needed.</p>
         </div>
         <div>
           <h3>3. Help when stuck, memory after</h3>

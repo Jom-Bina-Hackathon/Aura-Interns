@@ -5,7 +5,7 @@
 Anchor is a calm calling app for people living with dementia. It is itself the
 phone app: family members call through it, and the person on the other end
 always sees a big photo, a big name and how they know them. **Mira**, a friendly
-companion, says it out loud (“Priya, your daughter, is calling”), listens during
+companion, says it out loud (“Ram, your grandson, is calling”), listens during
 the call, quietly helps when they get stuck, and remembers what was talked
 about for next time.
 
@@ -15,8 +15,8 @@ Labs), for a real user: a teammate's grandfather.
 ## Try it
 
 - **Demo (no setup):** open `/demo`, turn your sound on, press *Simulate a call
-  from Priya*. Priya, a made-up daughter, calls Raj. Mira introduces her, Raj
-  gets stuck twice and Mira helps live, then Mira remembers the call. The result
+  from Ram*. Ram calls his grandfather, Ajju. Mira introduces him, Ajju
+  forgets where Ram studies and Mira helps live, then Mira remembers the call. The result
   shows up on the family dashboard demo at `/family-demo`.
 - **Real use:** on a family member's computer open `/family`, start a family,
   add people. On the elder's phone open `/phone`, enter the family code, and
@@ -31,7 +31,7 @@ Labs), for a real user: a teammate's grandfather.
 | Incoming call: big photo + Mira says who it is and what you talked about last time | Call the elder (voice or video) from the browser |
 | During the call: name banner, a rotating talking point, “Help me remember” | Recent calls with Mira's one-line summary |
 | Mira steps in on “I forget…”, “who is this?”, or a long pause after a question | Switches: Mira listens / remembers / speaks, language |
-| Call ended: “That was Priya. I'll remember: …” | Family code to link the elder's phone |
+| Call ended: “That was Ram. I'll remember: …” | Family code to link the elder's phone |
 | Fallback: a normal `tel:` call when the person isn't on Anchor | |
 
 ### How Mira works
@@ -92,7 +92,7 @@ npm run dev            # http://localhost:5173 (the /api functions run inside Vi
 
 ## Known limits
 
-- Closed-app ringing uses Web Push: the phone shows a persistent “Priya is
+- Closed-app ringing uses Web Push: the phone shows a persistent “Ram is
   calling” notification (with vibration), and tapping it opens Anchor, which
   connects the call. It is a notification, not a full-screen phone ring: the
   web cannot take over the lock screen. It needs `VAPID_PUBLIC_KEY` and
@@ -111,4 +111,6 @@ npm run dev            # http://localhost:5173 (the /api functions run inside Vi
   Braille Institute (SIL Open Font License), via Google Fonts.
 - Google public STUN servers for WebRTC.
 - Mira's face, the app icon and the ringtone are original to this project.
-- All demo people (Raj, Priya, Arjun, Ravi, Mrs Tan, Dr Lim) are made up.
+- The demo is Ram and his grandfather Ajju, shown with their agreement. The other
+  demo people (Asha, Mr Joshi, Dr Mehta) are placeholders, and voices in `/demo`
+  are the browser's built-in voices.

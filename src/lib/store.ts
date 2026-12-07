@@ -6,7 +6,7 @@ import {
   type Memory,
   type Person,
 } from '../types';
-import { DEMO_HOUSEHOLD_ID, demoSeed } from './demoData';
+import { DEMO_HOUSEHOLD_ID, DEMO_VERSION, demoSeed } from './demoData';
 
 /**
  * Data store. Uses Supabase when it is configured, and falls back to this
@@ -54,6 +54,8 @@ interface LocalDb {
   people: Person[];
   calls: CallRecord[];
   memories: Memory[];
+  /** Which version of the demo people is stored, so an old demo is replaced. */
+  demoVersion?: number;
 }
 
 const LS_KEY = 'anchor.db.v1';
@@ -69,12 +71,26 @@ function loadLocal(): LocalDb {
 }
 
 function ensureDemo(db: LocalDb): LocalDb {
+  if (db.households[DEMO_HOUSEHOLD_ID] && db.demoVersion !== DEMO_VERSION) {
+    // An older demo is stored: replace it with the current one.
+    const keep = <T extends { householdId: string }>(rows: T[]) => rows.filter((r) => r.householdId !== DEMO_HOUSEHOLD_ID);
+    delete db.households[DEMO_HOUSEHOLD_ID];
+    db.people = keep(db.people);
+    db.memories = keep(db.memories);
+    db.calls = keep(db.calls);
+  }
   if (!db.households[DEMO_HOUSEHOLD_ID]) {
+    db.demoVersion = DEMO_VERSION;
     const seed = demoSeed();
     db.households[DEMO_HOUSEHOLD_ID] = seed.household;
     db.people.push(...seed.people);
     db.memories.push(...seed.memories);
     db.calls.push(...seed.calls);
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(db));
+    } catch {
+      /* storage full or blocked: the demo still works in memory */
+    }
   }
   return db;
 }

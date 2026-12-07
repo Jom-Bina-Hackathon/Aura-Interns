@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Face } from '../components/Face';
 import { MiraSays, MiraStrip } from '../components/Mira';
 import { summariseCall } from '../lib/ai';
-import { DEMO_HOUSEHOLD_ID, DEMO_SCRIPT } from '../lib/demoData';
+import { DEMO_CALLER_ID, DEMO_FALLBACK_SUMMARY, DEMO_HOUSEHOLD_ID, DEMO_SCRIPT } from '../lib/demoData';
 import { clock, duration, greeting, longDate } from '../lib/format';
 import { introLine, miraSay, rememberLine, speakBrowser, stopSpeaking } from '../lib/mira';
 import { startRingtone } from '../lib/sound';
@@ -16,20 +16,19 @@ type Phase = 'home' | 'incoming' | 'active' | 'ended';
 
 function voices() {
   const all = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')) : [];
-  const female = all.filter((v) => /female|zira|samantha|karen|moira|tessa|serena|victoria|susan|hazel|libby|sonia/i.test(v.name));
   const male = all.filter((v) => /male|david|daniel|alex|fred|george|ryan|guy|thomas|mark/i.test(v.name) && !/female/i.test(v.name));
-  return { caller: female[1] ?? female[0] ?? all[1] ?? all[0], elder: male[0] ?? all[2] ?? all[0] };
+  return { caller: male[1] ?? male[0] ?? all[1] ?? all[0], elder: male[0] ?? all[2] ?? all[0] };
 }
 
 /**
- * A guided demo for judges: Priya (a fake daughter) calls Raj. Mira says who
- * it is, Raj gets stuck twice, and Mira helps live (using ILMU when the server
+ * A guided demo for judges: Ram calls his grandfather Ajju. Mira says who
+ * it is, Ajju gets stuck, and Mira helps live (using ILMU when the server
  * has a key). Nothing to install, and no second device needed.
  */
 export function Demo() {
   const data = useHousehold(DEMO_HOUSEHOLD_ID);
   const [phase, setPhase] = useState<Phase>('home');
-  const person = data.people.find((p) => p.id === 'demo-priya');
+  const person = data.people.find((p) => p.id === DEMO_CALLER_ID);
   const h = data.household;
 
   if (!h || !person) return <div className="center-card"><p>Loading the demo…</p></div>;
@@ -42,7 +41,7 @@ function DemoHome({ elderName, people, onStart }: { elderName: string; people: P
   return (
     <div className="phone">
       <div className="notice">
-        <b>Demo.</b> This is {elderName}'s phone. Turn your sound on, then simulate a call from his daughter Priya. All people here are made up.{' '}
+        <b>Demo.</b> This is {elderName}'s phone. Turn your sound on, then simulate a call from his grandson Ram. Voices and photos here are stand-ins.{' '}
         <Link to="/">Back</Link>
       </div>
       <div className="greet">
@@ -54,7 +53,7 @@ function DemoHome({ elderName, people, onStart }: { elderName: string; people: P
         </p>
       </div>
       <button className="btn btn-primary btn-big" onClick={onStart}>
-        Simulate a call from Priya
+        Simulate a call from Ram
       </button>
       <div className="tiles">
         {people.map((p) => (
@@ -150,7 +149,7 @@ function DemoCall({
         setCallerTalking(false);
         await new Promise((r) => setTimeout(r, l.pause));
         if (l.stuck) {
-          // Raj goes quiet: show it, then Mira helps.
+          // Ajju goes quiet: show it, then Mira helps.
           setLine({ who: 'You', text: '…' });
           await new Promise((r) => setTimeout(r, 2200));
           if (off) return;
@@ -207,11 +206,7 @@ function DemoCall({
           memories: mine.slice(0, 6),
           transcript,
           language: 'en',
-        })) ?? {
-          summary: 'Priya called. Arjun finished his exams, she brought strawberries from Cameron Highlands, and she is visiting on Sunday.',
-          memory: 'Priya told you she is visiting on Sunday with strawberries from Cameron Highlands.',
-          nextPoints: [],
-        };
+        })) ?? DEMO_FALLBACK_SUMMARY;
       record.summary = sum.summary;
       await store.saveCall(record);
       if (sum.memory)

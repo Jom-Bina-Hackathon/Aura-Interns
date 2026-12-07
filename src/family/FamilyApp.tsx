@@ -140,7 +140,7 @@ function People({ data, household, online, base }: { data: HouseholdData; househ
               <b>{p.name}</b>
               {online.has(p.id) ? <span className="pill">online</span> : null}
               <div>{p.relation}</div>
-              <div>{p.talkingPoints.length} things to talk about · {data.memories.filter((m) => m.personId === p.id).length} memories</div>
+              <div>{plural(p.talkingPoints.length, 'thing')} to talk about · {plural(data.memories.filter((m) => m.personId === p.id).length, 'memory', 'memories')}</div>
             </div>
             <div className="row-actions">
               <button className="btn btn-ghost" onClick={() => nav(`${base}/people/${p.id}`)}>
@@ -263,7 +263,7 @@ function EditPerson({ data, household, base }: { data: HouseholdData; household:
           </div>
           <div className="field">
             <label htmlFor="f-name">Name</label>
-            <input id="f-name" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Priya" />
+            <input id="f-name" value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ram" />
           </div>
           <div className="field">
             <label htmlFor="f-rel">Who they are to {household.elderName}</label>
@@ -276,7 +276,7 @@ function EditPerson({ data, household, base }: { data: HouseholdData; household:
           </div>
           <div className="field">
             <label htmlFor="f-about">About them</label>
-            <textarea id="f-about" value={p.about ?? ''} onChange={(e) => set({ about: e.target.value })} placeholder="Lives in Penang with Kumar. Works as a nurse." />
+            <textarea id="f-about" value={p.about ?? ''} onChange={(e) => set({ about: e.target.value })} placeholder="Studies in Malaysia. Finishes university next year." />
             <span className="hint">Mira uses this to help if {household.elderName} gets stuck.</span>
           </div>
           <div className="field">
@@ -288,7 +288,7 @@ function EditPerson({ data, household, base }: { data: HouseholdData; household:
                     aria-label={`Talking point ${i + 1}`}
                     value={t}
                     onChange={(e) => set({ talkingPoints: p.talkingPoints.map((x, j) => (j === i ? e.target.value : x)) })}
-                    placeholder="Her trip to Cameron Highlands"
+                    placeholder="His exams this week"
                   />
                   <button className="icon-btn" aria-label="Remove" onClick={() => set({ talkingPoints: p.talkingPoints.filter((_, j) => j !== i) })}>
                     ×
@@ -419,7 +419,7 @@ function Settings({ household }: { household: Household }) {
         <div className="toggle-row">
           <div>
             <b>Mira remembers calls</b>
-            <span>Keeps a one-line summary of each call, so next time she can say “Last time, Priya told you…”.</span>
+            <span>Keeps a one-line summary of each call, so next time she can say “Last time, Ram told you…”.</span>
           </div>
           <Switch checked={s.miraRemembers} onChange={(v) => upd({ miraRemembers: v })} label="Mira remembers calls" />
         </div>
@@ -564,4 +564,8 @@ function FamilyCall({ engine, call, household, me }: { engine: CallEngine; call:
       </div>
     </div>
   );
+}
+
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
 }

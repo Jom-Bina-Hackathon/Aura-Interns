@@ -142,16 +142,16 @@ function NewFamily({ onDone, back }: { onDone: (r: DeviceRole) => void; back: ()
       <h1>Start a new family</h1>
       <div className="field">
         <label htmlFor="n-elder">Their name (what they like to be called)</label>
-        <input id="n-elder" value={elder} onChange={(e) => setElder(e.target.value)} placeholder="Raj" />
+        <input id="n-elder" value={elder} onChange={(e) => setElder(e.target.value)} placeholder="Ajju" />
       </div>
       <div className="field">
         <label htmlFor="n-me">Your name</label>
-        <input id="n-me" value={me} onChange={(e) => setMe(e.target.value)} placeholder="Priya" />
+        <input id="n-me" value={me} onChange={(e) => setMe(e.target.value)} placeholder="Ram" />
       </div>
       <div className="field">
         <label htmlFor="n-rel">Who you are to them</label>
         <input id="n-rel" value={rel} onChange={(e) => setRel(e.target.value)} placeholder="your daughter" />
-        <span className="hint">Mira will say: “{me || 'Priya'}, {rel || 'your daughter'}, is calling.”</span>
+        <span className="hint">Mira will say: “{me || 'Ram'}, {rel || 'your grandson'}, is calling.”</span>
       </div>
       {err ? <p className="notice">{err}</p> : null}
       <button className="btn btn-primary btn-big" disabled={busy || !elder.trim() || !me.trim()} onClick={go}>
