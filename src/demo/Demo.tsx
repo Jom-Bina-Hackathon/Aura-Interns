@@ -15,7 +15,7 @@ import type { Person } from '../types';
 type Phase = 'home' | 'incoming' | 'active' | 'ended';
 
 /** ILMU voices for the two people in the demo call (Mira keeps her own). */
-const DEMO_VOICES = { caller: 'voice_2', elder: 'voice_3' } as const;
+const DEMO_VOICES = { caller: 'voice_3', elder: 'voice_2' } as const;
 let lineAudio: HTMLAudioElement | null = null;
 
 function stopLine() {
