@@ -90,7 +90,7 @@ function DemoHome({ elderName, people, onStart }: { elderName: string; people: P
   return (
     <div className="phone">
       <div className="notice">
-        <b>Demo.</b> This is {elderName}'s phone. Turn your sound on, then simulate a call from his grandson Ram. Voices and photos here are stand-ins.{' '}
+        <b>Demo.</b> This is {elderName}'s phone. It shows one example call, based on a real conversation Ram had with his grandfather, to show how Anchor and Mira help during a call. Turn your sound on, then start the call from his grandson Ram. Voices and photos here are stand-ins.{' '}
         <Link to="/">Back</Link>
       </div>
       <div className="greet">
